@@ -1833,3 +1833,10 @@ html.hw-badge [data-route="homework"]::after { content: var(--hw-n); position: a
 .se-li { position: relative; }
 .se-rm { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); z-index: 1; }
 .se-more { border: 1px dashed var(--border); color: var(--text-3); }
+
+/* Разработчик → Расписание: РК и сессия, экзамены, выбор недели */
+.ds-ev { display: grid; grid-template-columns: 4.5rem 1fr auto 1fr; gap: var(--sp-2); align-items: center; }
+.ds-ex { display: grid; grid-template-columns: 9.5rem 6.5rem 1fr 9rem 6rem auto; gap: var(--sp-2); align-items: center; }
+.ds-wbar { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-3); }
+.ds-wbar select { max-width: 22rem; }
+@media (max-width: 720px) { .ds-ex { grid-template-columns: 1fr 1fr; } .ds-ex select[data-xk="subjectId"] { grid-column: 1 / -1; } .ds-ev { grid-template-columns: 1fr 1fr; } .ds-ev b { grid-column: 1 / -1; } .ds-ev span { display: none; } }

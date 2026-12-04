@@ -143,7 +143,11 @@
       subjects: Array.isArray(sch.subjects) ? sch.subjects : (Array.isArray(man.subjects) ? man.subjects : []),
       schedule: Array.isArray(sch.schedule) ? sch.schedule : [], files: files,
       /* учебный период группы (js/features/period.js): вне его и в каникулы расписание пустое */
-      period: sch.period || null
+      period: sch.period || null,
+      /* правки отдельных недель, РК 1 / РК 2 / сессия, экзамены и консультации («Разработчик → Расписание») */
+      weeks: sch.weeks && typeof sch.weeks === 'object' ? sch.weeks : {},
+      events: Array.isArray(sch.events) ? sch.events : [],
+      exams: Array.isArray(sch.exams) ? sch.exams : []
     };
   }
   function fetchBase() {
@@ -200,7 +204,7 @@
   function applyLayers() {
     stripLayers();
     var B = base || { subjects: [], schedule: [], files: [], timeSlots: null, version: '' };
-    var idMap = new Map();
+    var idMap = courseMap = new Map();
     (B.subjects || []).forEach(function (bs) { var m = ensureSubject(bs, 'course'); if (m) idMap.set(bs.id, m.id); });
     var bm = new Map(), bt = new Map(), bc = new Map();
     (B.files || []).forEach(function (bf) {
@@ -464,7 +468,7 @@
     var ap = activePeriod(), cal = getCalendar();
     var m = mondayOf(mon), a = isoDay(m), b = isoDay(new Date(m.getTime() + 5 * 864e5)), out = { n: 0, total: 0, rk: [] };
     if (ap) { var w = SP.period.week(ap.p, mon); out.n = w.n || 0; out.total = w.total || ap.p.weeks; out.off = w.off || ''; out.name = w.name || ''; }
-    else if (!cal) return null;
+    else if (!cal) { if (!(base && base.events && base.events.length)) return null; }
     else {
       cal.semesters.forEach(function (s) {
         if (s.start > b || s.end < a) return;
@@ -473,6 +477,8 @@
       if (!out.n) out.off = 'out';
     }
     if (cal) (cal.events || []).forEach(function (e) { if (e.kind === 'rk' && e.from <= b && e.to >= a) out.rk.push(e); });
+    /* РК и сессия, которые указал разработчик группы */
+    if (base && base.events) base.events.forEach(function (e) { if (e.from <= b && (e.to || e.from) >= a && !out.rk.some(function (x) { return x.name === e.name; })) out.rk.push({ name: e.name, from: e.from, to: e.to || e.from }); });
     return out;
   }
   /* Занятия конкретной недели: как в Timetable, если она есть; вне семестра — пусто; иначе неделя-образец */
@@ -488,8 +494,24 @@
     }
     /* настоящие недели из Timetable (вместе с сессией и экзаменами) — как есть; иначе неделя-образец,
        но только внутри учебного периода (вне его, в каникулы и в следующем семестре — пусто) */
-    if (studyWeek(mon) === false) return [];
-    return data.schedule;
+    var ex = examsOf(iso);
+    if (studyWeek(mon) === false) return ex;
+    /* разработчик поменял эту неделю — её пары вместо образца */
+    var wl = data.source === 'course' && base && base.weeks && base.weeks[iso];
+    var list = wl ? (weekCache['c' + iso] || (weekCache['c' + iso] = wl.map(function (l) { return Object.assign({}, l, { subjectId: courseMap.get(l.subjectId) || l.subjectId }); }))) : data.schedule;
+    return ex.length ? list.concat(ex) : list;
+  }
+  /* экзамены и консультации группы на этой неделе — как пары («ЭКЗ» / «Конс») в ближайшее время пары */
+  var courseMap = new Map();
+  function examsOf(iso) {
+    if (!base || !base.exams || !base.exams.length || data.source === 'timetable') return [];
+    var m = new Date(iso + 'T12:00:00'), end = isoDay(new Date(m.getTime() + 5 * 864e5)), slots = data.timeSlots || [];
+    var tm = function (t) { var x = String(t || '').match(/(\d+):(\d+)/); return x ? +x[1] * 60 + +x[2] : 0; };
+    return base.exams.filter(function (e) { return e.date >= iso && e.date <= end; }).map(function (e, i) {
+      var d = Math.round((new Date(e.date + 'T12:00:00') - m) / 864e5), st = tm(e.start), best = slots[0];
+      slots.forEach(function (s) { if (Math.abs(tm(s.start) - st) < Math.abs(tm(best.start) - st)) best = s; });
+      return { id: 'ex-' + iso + '-' + i, day: d, slotId: best ? best.id : '', subjectId: courseMap.get(e.subjectId) || e.subjectId, name: (e.name || '') + (e.kind === 'cons' ? ' Конс' : ' ЭКЗ'), teacher: e.teacher || '', room: e.room || '', kind: '', time: e.start };
+    });
   }
 
   /* ---------- Импорт файлов расписания StudyPlay (JSON / HTML) ---------- */

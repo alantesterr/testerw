@@ -97,7 +97,7 @@
   /* ---------- Настройки: 4 вкладки ---------- */
   /* Главное (группа, вид, язык) · Обновление · Мои данные · Справочник · Ещё (редко нужное: тестер, инструменты, игра, файлы курса, для автора, разработчик).
      «Новости» открываются из Справочника и по колокольчику, отдельной кнопки нет. */
-  var TABS = [['look', 'sun', ['account', 'appearance', 'language']], ['study', 'refresh-cw', ['sync']], ['data', 'database', ['data']], ['guide', 'book-open', ['about']], ['more', 'ellipsis', ['testerPlayer', 'tools', 'game', 'course', 'author']], ['philo', 'graduation-cap', []], ['dev', 'code', []], ['news', 'bell', []]];
+  var TABS = [['look', 'sun', ['account', 'appearance', 'language']], ['study', 'refresh-cw', ['sync']], ['data', 'database', ['data']], ['guide', 'book-open', ['about']], ['more', 'ellipsis', ['testerPlayer', 'tools', 'game', 'course', 'author']], ['dev', 'code', []], ['news', 'bell', []]];
   /* «Философия» и «Разработчик» — не вкладки, а сразу переход в раздел (#/philo, #/dev) */
   var tab = 'look';
   try { tab = sessionStorage.getItem('sp-ui2-tab') || 'look'; } catch (e) { }

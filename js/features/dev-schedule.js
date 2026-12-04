@@ -21,6 +21,11 @@
   var view = SP.store.get(DRAFT + '-view', '') || (window.innerWidth < 768 ? 'phone' : 'pc');
   var uid = function (p) { return p + Math.random().toString(36).slice(2, 8); };
   var hm = function (t) { return String(t || '').slice(0, 5); };
+  var ISO = /^\d{4}-\d{2}-\d{2}$/, EV = { rk1: 'РК 1', rk2: 'РК 2', session: 'Сессия' };
+  var p2 = SP.pad2, isoD = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  var monD = function (d) { var x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  var dmS = function (s) { return s.slice(8, 10) + '.' + s.slice(5, 7); };
+  var wk = '';   /* '' — правим образец (каждая неделя); 'YYYY-MM-DD' — только эту неделю (S.tpl — образец) */
 
   function empty() { return { version: '', timeSlots: DEF_SLOTS.map(function (x, i) { return { id: 'p' + (i + 1), start: x[0], end: x[1] }; }), subjects: [], schedule: [] }; }
   function norm(x) {
@@ -28,37 +33,81 @@
     var s = { version: String(x.version || ''), timeSlots: [], subjects: [], schedule: [], period: SP.period ? SP.period.clean(x.period) : null };
     s.timeSlots = (Array.isArray(x.timeSlots) && x.timeSlots.length ? x.timeSlots : empty().timeSlots).map(function (t) { return { id: String(t.id || uid('p')), start: hm(t.start), end: hm(t.end) }; });
     s.subjects = (Array.isArray(x.subjects) ? x.subjects : []).filter(function (j) { return j && j.name; }).map(function (j) { return { id: String(j.id || uid('s')), code: j.code || '', name: String(j.name), teacher: j.teacher || '' }; });
-    s.schedule = (Array.isArray(x.schedule) ? x.schedule : []).filter(function (l) { return l && l.day >= 0 && l.day <= 5; }).map(function (l) {
-      return { id: String(l.id || uid('lesson-')), day: +l.day, slotId: String(l.slotId || ''), subjectId: String(l.subjectId || ''), kind: l.kind || '', room: l.room || '', building: l.building || '' };
-    });
+    var les = function (arr) {
+      return (Array.isArray(arr) ? arr : []).filter(function (l) { return l && l.day >= 0 && l.day <= 5; }).map(function (l) {
+        return { id: String(l.id || uid('lesson-')), day: +l.day, slotId: String(l.slotId || ''), subjectId: String(l.subjectId || ''), kind: l.kind || '', room: l.room || '', building: l.building || '' };
+      });
+    };
+    s.schedule = les(x.schedule);
+    /* правки отдельных недель: { 'YYYY-MM-DD' (понедельник): [пары] } — вместо образца на эту неделю */
+    s.weeks = {}; if (x.weeks && typeof x.weeks === 'object') Object.keys(x.weeks).forEach(function (k) { if (ISO.test(k)) s.weeks[k] = les(x.weeks[k]); });
+    /* РК 1, РК 2, сессия — даты для всех */
+    s.events = (Array.isArray(x.events) ? x.events : []).filter(function (e) { return e && EV[e.key] && ISO.test(e.from || ''); }).map(function (e) { return { key: e.key, kind: e.key === 'session' ? 'session' : 'rk', name: EV[e.key], from: e.from, to: ISO.test(e.to || '') && e.to >= e.from ? e.to : e.from }; });
+    /* экзамены и консультации: дата, время, предмет, тип, кабинет */
+    s.exams = (Array.isArray(x.exams) ? x.exams : []).filter(function (e) { return e && ISO.test(e.date || ''); }).map(function (e) { return { id: String(e.id || uid('ex')), date: e.date, start: hm(e.start) || '09:00', subjectId: String(e.subjectId || ''), kind: e.kind === 'cons' ? 'cons' : 'exam', room: e.room || '' }; });
     return s;
   }
-  function text() { return JSON.stringify(S); }
+  /* правка недели: S.schedule — пары этой недели, образец лежит в S.tpl */
+  function sync() { if (wk && S && S.tpl) S.weeks[wk] = S.schedule; }
+  var lkey = function (a) { return JSON.stringify(a.map(function (l) { return [l.day, l.slotId, l.subjectId, l.kind, l.room, l.building]; }).sort()); };
+  function canon() {
+    sync(); var tpl = wk && S.tpl ? S.tpl : S.schedule, c = Object.assign({}, S, { schedule: tpl, weeks: {} }), kt = lkey(tpl); delete c.tpl;
+    Object.keys(S.weeks || {}).sort().forEach(function (k) { if (lkey(S.weeks[k]) !== kt) c.weeks[k] = S.weeks[k]; });
+    return c;
+  }
+  function setWeek(iso) {
+    sync(); if (wk && S.tpl) { S.schedule = S.tpl; delete S.tpl; } wk = '';
+    if (iso) { if (!S.weeks[iso]) S.weeks[iso] = JSON.parse(JSON.stringify(S.schedule)); S.tpl = S.schedule; S.schedule = S.weeks[iso]; wk = iso; }
+    paint();
+  }
+  /* список недель: по учебному периоду (и 4 недели после — сессия) или 24 недели от сегодня */
+  function weekList() {
+    var out = [], p = S.period && SP.period.clean(S.period);
+    if (p) {
+      var w = monD(new Date(p.start + 'T12:00:00')), after = 0;
+      for (var k = 0; k < 80 && after < 4; k++) { var i = SP.period.week(p, w); if (i.off === 'after') after++; out.push({ iso: isoD(w), n: i.n || 0, off: i.off || '' }); w.setDate(w.getDate() + 7); }
+    } else { var m = monD(new Date()); m.setDate(m.getDate() - 14); for (var j = 0; j < 24; j++) { out.push({ iso: isoD(m), n: 0, off: '' }); m.setDate(m.getDate() + 7); } }
+    return out;
+  }
+  function wLabel(x) {
+    var e = new Date(x.iso + 'T12:00:00'); e.setDate(e.getDate() + 5);
+    return (x.n ? SP.t('dev.s.wkN', { n: x.n }) : x.off === 'break' ? SP.t('dev.s.wkBreak') : x.off === 'after' ? SP.t('dev.s.wkAfter') : SP.t('dev.s.wkWeek')) + ' · ' + dmS(x.iso) + '–' + dmS(isoD(e));
+  }
+  function text() { return JSON.stringify(canon()); }
   /* черновик у каждой группы свой: sp-dev-sched:<папка> */
   function dkey(d) { return DRAFT + ':' + (d || dir); }
-  function saveDraft() { SP.store.set(dkey(), { dir: dir, data: S, orig: orig }); SP.store.set(DRAFT + '-dir', dir); }
+  function saveDraft() { SP.store.set(dkey(), { dir: dir, data: canon(), orig: orig }); SP.store.set(DRAFT + '-dir', dir); }
   function isDirty() { return !!S && text() !== orig; }
 
   function load(d, force) {
-    dir = d; err = ''; S = null; loading = true; paint();
+    dir = d; err = ''; S = null; wk = ''; loading = true; paint();
     var dr = SP.store.get(dkey(d), null);
     if (!force && dr && dr.dir === d && dr.data) { S = norm(dr.data); orig = dr.orig || ''; loading = false; paint(); return; }
     core.remoteFile('data/' + d + '/schedule.json').then(function (j) {
       if (j === undefined) err = SP.t('dev.loadErr');
-      S = norm(j || empty()); orig = j ? JSON.stringify(S) : ''; SP.store.del(dkey());
+      S = norm(j || empty()); orig = j ? text() : ''; SP.store.del(dkey());
     }).catch(function (e) { err = e.message; S = norm(empty()); orig = ''; }).then(function () { loading = false; paint(); });
   }
   function select(d) { if (d && d !== dir) { if (isDirty()) saveDraft(); dir = d; S = null; } }
 
   /* итоговый schedule.json: имя, преподаватель и код пары берутся из предмета */
   function outJson() {
-    var sj = {}; S.subjects.forEach(function (j) { sj[j.id] = j; });
+    var sj = {}, C = canon(); S.subjects.forEach(function (j) { sj[j.id] = j; });
+    var fmt = function (list, pre) {
+      return list.filter(function (l) { return sj[l.subjectId]; }).sort(function (a, b) { return a.day - b.day || slotIdx(a.slotId) - slotIdx(b.slotId); }).map(function (l, i) {
+        var j = sj[l.subjectId];
+        return { id: pre + (i + 1), day: l.day, slotId: l.slotId, subjectId: l.subjectId, code: j.code || '', name: j.name, kind: l.kind, room: l.room, building: l.building, teacher: j.teacher || '' };
+      });
+    };
+    var weeks = {}; Object.keys(C.weeks).forEach(function (k) { weeks[k] = fmt(C.weeks[k], 'w' + k.replace(/-/g, '') + '-'); });
     var o = {
       version: core.nextVersion(S.version), updatedAt: new Date().toISOString(), period: S.period || undefined, timeSlots: S.timeSlots, subjects: S.subjects,
-      schedule: S.schedule.filter(function (l) { return sj[l.subjectId]; }).sort(function (a, b) { return a.day - b.day || slotIdx(a.slotId) - slotIdx(b.slotId); }).map(function (l, i) {
-        var j = sj[l.subjectId];
-        return { id: 'lesson-' + (i + 1), day: l.day, slotId: l.slotId, subjectId: l.subjectId, code: j.code || '', name: j.name, kind: l.kind, room: l.room, building: l.building, teacher: j.teacher || '' };
-      })
+      schedule: fmt(C.schedule, 'lesson-'),
+      weeks: Object.keys(weeks).length ? weeks : undefined,
+      events: S.events.length ? S.events : undefined,
+      exams: S.exams.length ? S.exams.filter(function (e) { return sj[e.subjectId]; }).sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); }).map(function (e) {
+        var j = sj[e.subjectId]; return { id: e.id, date: e.date, start: e.start, subjectId: e.subjectId, name: j.name, teacher: j.teacher || '', kind: e.kind, room: e.room };
+      }) : undefined
     };
     return o;
   }
@@ -163,11 +212,33 @@
       '<button type="button" class="btn' + (S.period ? '' : ' btn-primary') + '" id="dsPeriod">' + SP.icon(S.period ? 'pencil' : 'plus') + '<span>' + esc(SP.t(S.period ? 'common.change' : 'per.setShort')) + '</span></button></div>' +
       (S.period && S.period.breaks.length ? '<div class="ds-brs">' + S.period.breaks.map(function (b) { return '<span class="hw-chip">' + SP.icon('sun', 'ic-sm') + esc((b.name ? b.name + ': ' : '') + b.from.slice(8, 10) + '.' + b.from.slice(5, 7) + '–' + b.to.slice(8, 10) + '.' + b.to.slice(5, 7)) + '</span>'; }).join('') + '</div>' : '') + '</section>';
 
-    /* неделя — как у студента */
+    if (wk && !S.tpl) wk = '';
+    /* РК 1, РК 2, сессия — даты (студенты видят их над расписанием) */
+    var evOf = function (k) { return S.events.filter(function (e) { return e.key === k; })[0] || { from: '', to: '' }; };
+    h += '<section class="card ds-ctl"><div class="card-head"><div><h2 class="card-title">' + SP.icon('calendar-days') + esc(SP.t('dev.s.ctl')) + '</h2><div class="card-sub">' + esc(SP.t('dev.s.ctlSub')) + '</div></div></div><div class="ds-rows">' +
+      Object.keys(EV).map(function (k) { var e = evOf(k); return '<div class="ds-row ds-ev"><b class="ds-evn">' + esc(EV[k]) + '</b><input class="input" type="date" data-ev="' + k + '" data-ek="from" value="' + esc(e.from) + '" aria-label="' + esc(EV[k] + ' — ' + SP.t('per.from')) + '"><span>–</span><input class="input" type="date" data-ev="' + k + '" data-ek="to" value="' + esc(e.to) + '" aria-label="' + esc(EV[k] + ' — ' + SP.t('per.to')) + '"></div>'; }).join('') + '</div></section>';
+    /* экзамены и консультации */
+    h += '<section class="card ds-ctl"><div class="card-head"><div><h2 class="card-title">' + SP.icon('graduation-cap') + esc(SP.t('dev.s.exams')) + ' <span class="count">' + S.exams.length + '</span></h2><div class="card-sub">' + esc(SP.t('dev.s.examsSub')) + '</div></div></div><div class="ds-rows">' +
+      (S.exams.length ? S.exams.map(function (e, i) {
+        return '<div class="ds-row ds-ex"><input class="input" type="date" data-ex="' + i + '" data-xk="date" value="' + esc(e.date) + '" aria-label="' + esc(SP.t('dev.s.exDate')) + '">' +
+          '<input class="input" type="time" data-ex="' + i + '" data-xk="start" value="' + esc(e.start) + '" aria-label="' + esc(SP.t('dev.s.start')) + '">' +
+          '<select class="input" data-ex="' + i + '" data-xk="subjectId" aria-label="' + esc(SP.t('dev.fSubject')) + '">' + (e.subjectId ? '' : opt('', '—', '')) + S.subjects.map(function (j) { return opt(j.id, j.name || '—', e.subjectId); }).join('') + '</select>' +
+          '<select class="input" data-ex="' + i + '" data-xk="kind" aria-label="' + esc(SP.t('dev.s.kind')) + '">' + opt('exam', SP.t('dev.s.exExam'), e.kind) + opt('cons', SP.t('dev.s.exCons'), e.kind) + '</select>' +
+          '<input class="input" data-ex="' + i + '" data-xk="room" value="' + esc(e.room) + '" placeholder="' + esc(SP.t('dev.s.exRoom')) + '" aria-label="' + esc(SP.t('dev.s.exRoom')) + '">' +
+          '<button type="button" class="btn btn-ghost btn-icon btn-sm" data-delex="' + i + '" aria-label="' + esc(SP.t('common.delete')) + '">' + SP.icon('trash-2') + '</button></div>';
+      }).join('') : '<p class="small subtle">' + esc(SP.t('dev.s.exNone')) + '</p>') + '</div>' +
+      '<div class="row"><button type="button" class="btn btn-sm" id="dsAddEx"' + (S.subjects.length ? '' : ' disabled') + '>' + SP.icon('plus', 'ic-sm') + '<span>' + esc(SP.t('dev.s.exAdd')) + '</span></button></div></section>';
+
+    /* неделя — как у студента; можно выбрать одну неделю и поменять только её */
+    var wl = weekList();
+    var wsel = '<div class="ds-wbar"><label class="row row-nowrap"><span class="small muted">' + esc(SP.t('dev.s.wkWhich')) + '</span><select class="input" id="dsWeek">' + opt('', SP.t('dev.s.wkTpl'), wk) +
+      wl.map(function (x) { return opt(x.iso, wLabel(x) + (S.weeks[x.iso] && (x.iso === wk || lkey(S.weeks[x.iso]) !== lkey(wk ? S.tpl : S.schedule)) ? ' ✎' : ''), wk); }).join('') + '</select></label>' +
+      (wk ? '<button type="button" class="btn btn-sm" id="dsWeekReset">' + SP.icon('rotate-ccw', 'ic-sm') + '<span>' + esc(SP.t('dev.s.wkReset')) + '</span></button>' : '') + '</div>' +
+      (wk ? '<div class="alert alert-warning">' + SP.icon('pencil') + '<div class="alert-body">' + esc(SP.t('dev.s.wkEditing', { w: wLabel(wl.filter(function (x) { return x.iso === wk; })[0] || { iso: wk, n: 0 }) })) + '</div></div>' : '');
     h += '<section class="card ds-week"><div class="card-head"><div><h2 class="card-title">' + SP.icon('calendar-days') + esc(SP.t('dev.s.week')) + '</h2><div class="card-sub">' + esc(SP.t('dev.s.gridHint')) + '</div></div>' +
       '<div class="segmented" role="group" aria-label="' + esc(SP.t('dev.s.viewAs')) + '">' + [['pc', 'monitor'], ['phone', 'smartphone']].map(function (v) {
         return '<button type="button" data-dsview="' + v[0] + '" aria-pressed="' + (view === v[0]) + '">' + SP.icon(v[1], 'ic-sm') + '<span>' + esc(SP.t('dev.s.view.' + v[0])) + '</span></button>';
-      }).join('') + '</div></div>' + warnings() +
+      }).join('') + '</div></div>' + wsel + warnings() +
       (S.subjects.length ? '' : '<div class="alert alert-info">' + SP.icon('info') + '<div class="alert-body">' + esc(SP.t('dev.s.firstSubj')) + '</div></div>') +
       '<div id="dsGrid">' + (view === 'phone' ? gridPhone() : gridPc()) + '</div></section>';
 
@@ -295,6 +366,10 @@
     var on = function (s, fn) { var el = SP.$(s, box); if (el) el.onclick = fn; };
     on('#dsReset', function () { SP.confirm({ title: SP.t('dev.reset'), text: SP.t('dev.s.reloadText'), okLabel: SP.t('dev.reset'), danger: true }).then(function (ok) { if (ok) { SP.store.del(dkey()); load(dir, true); } }); });
     on('#dsPub', publish);
+    var ws = SP.$('#dsWeek', box); if (ws) ws.onchange = function () { setWeek(ws.value); };
+    on('#dsWeekReset', function () { var k = wk; setWeek(''); delete S.weeks[k]; changed(true); SP.toast(SP.t('dev.s.wkResetOk'), 'success'); });
+    on('#dsAddEx', function () { var last = S.exams[S.exams.length - 1]; S.exams.push({ id: uid('ex'), date: last ? last.date : isoD(new Date()), start: last ? last.start : '09:00', subjectId: (S.subjects[0] || {}).id || '', kind: 'exam', room: '' }); changed(true); });
+    SP.$$('[data-delex]', box).forEach(function (b) { b.onclick = function () { S.exams.splice(+b.getAttribute('data-delex'), 1); changed(true); }; });
     on('#dsPeriod', function () { SP.period.dialog(S.period, { text: SP.t('per.devText'), onSave: function (p) { S.period = p; changed(true); }, onClear: function () { S.period = null; changed(true); } }); });
     on('#dsAddSlot', function () { var last = S.timeSlots[S.timeSlots.length - 1]; S.timeSlots.push({ id: uid('p'), start: last ? last.end : '08:30', end: '' }); changed(true); keepOpen(1); });
     on('#dsAddSubj', function () { S.subjects.push({ id: uid('s'), code: '', name: '', teacher: '' }); changed(true); keepOpen(0); var l = SP.$$('[data-subj][data-k="name"]', box); if (l.length) l[l.length - 1].focus(); });
@@ -314,7 +389,17 @@
     SP.$$('[data-delsubj]', box).forEach(function (b) { b.onclick = function () { var j = S.subjects[+b.getAttribute('data-delsubj')], used = S.schedule.filter(function (l) { return l.subjectId === j.id; }).length; var go = function () { S.subjects.splice(S.subjects.indexOf(j), 1); S.schedule = S.schedule.filter(function (l) { return l.subjectId !== j.id; }); changed(true); keepOpen(0); }; if (used) SP.confirm({ title: SP.t('common.delete'), text: SP.t('dev.s.delUsed', { n: used }), danger: true }).then(function (ok) { if (ok) go(); }); else go(); }; });
     /* поля: сохраняем при изменении; сетку перерисовываем, раскрытый блок остаётся раскрытым */
     box.onchange = function (e) {
-      var t = e.target, k = t.getAttribute('data-k'); if (!k) return;
+      var t = e.target, k = t.getAttribute('data-k');
+      if (t.hasAttribute('data-ev')) {
+        var key = t.getAttribute('data-ev'), ev = S.events.filter(function (x) { return x.key === key; })[0];
+        if (!ev) { ev = { key: key, kind: key === 'session' ? 'session' : 'rk', name: EV[key], from: '', to: '' }; S.events.push(ev); }
+        ev[t.getAttribute('data-ek')] = t.value;
+        if (ev.from && (!ev.to || ev.to < ev.from)) ev.to = ev.from;
+        if (!ev.from) S.events.splice(S.events.indexOf(ev), 1);
+        changed(true); return;
+      }
+      if (t.hasAttribute('data-ex')) { var x = S.exams[+t.getAttribute('data-ex')]; if (x) { x[t.getAttribute('data-xk')] = t.value; changed(false); } return; }
+      if (!k) return;
       if (t.hasAttribute('data-slot')) { S.timeSlots[+t.getAttribute('data-slot')][k] = t.value; changed(true); keepOpen(1); }
       else if (t.hasAttribute('data-subj')) { S.subjects[+t.getAttribute('data-subj')][k] = t.value.trim(); changed(true); keepOpen(0); }
     };

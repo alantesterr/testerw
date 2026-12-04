@@ -1829,3 +1829,7 @@ html.hw-badge [data-route="homework"]::after { content: var(--hw-n); position: a
 .guest-steps li { display: flex; gap: var(--sp-3); align-items: flex-start; }
 .guest-steps li > .ic { flex: 0 0 auto; width: 28px; height: 28px; padding: 5px; border-radius: 8px; background: var(--surface-2); color: var(--accent); }
 .guest-steps div { display: flex; flex-direction: column; gap: 2px; }
+
+.se-li { position: relative; }
+.se-rm { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); z-index: 1; }
+.se-more { border: 1px dashed var(--border); color: var(--text-3); }

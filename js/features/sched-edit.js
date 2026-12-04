@@ -15,11 +15,15 @@
   var hhmm = function (t) { return String(t || '').slice(0, 5); };
   var toMin = function (t) { var m = String(t || '').match(/(\d+):(\d+)/); return m ? +m[1] * 60 + +m[2] : 0; };
 
+  /* пустое расписание — время пар как в КГУ (днём до 15:30; вечерние добавляются кнопкой) */
+  var DAY = [['08:30', '09:20'], ['09:30', '10:20'], ['10:30', '11:20'], ['11:30', '12:20'], ['12:30', '13:20'], ['13:40', '14:30'], ['14:40', '15:30']];
   function slots() {
-    var d = SP.hub.data(), s = (d.timeSlots && d.timeSlots.length ? d.timeSlots : SP.hub.defaultSlots()).slice();
+    var d = SP.hub.data(), own = d.own && d.own.timeSlots && d.own.timeSlots.length && (d.source === 'own' || !d.schedule.length);
+    if (!own && !d.schedule.length) return DAY.map(function (t, i) { return { id: 'd' + (i + 1), start: t[0] + ':00', end: t[1] + ':00' }; });
+    var s = (own ? d.own.timeSlots : d.timeSlots && d.timeSlots.length ? d.timeSlots : SP.hub.defaultSlots()).slice();
     return s.sort(function (a, b) { return toMin(a.start) - toMin(b.start); });
   }
-  function lessons() { return SP.hub.data().schedule || []; }
+  function lessons() { var d = SP.hub.data(); return d.own && !d.schedule.length ? d.own.schedule : (d.schedule || []); }
   function subj(l) { return SP.hub.getSubject(l.subjectId); }
   function nameOf(l) { var s = subj(l); return SP.hub.cleanName(l.name || (s && s.name) || ''); }
   function teacherOf(l) { var s = subj(l); return String(l.teacher || (s && s.teacher) || '').trim(); }
@@ -37,7 +41,7 @@
   /* Своё расписание: если его ещё нет — копия того, что сейчас на экране */
   function ownCopy() {
     var d = SP.hub.data();
-    if (d.source === 'own' && d.own) return { slots: d.own.timeSlots && d.own.timeSlots.length ? d.own.timeSlots : slots(), list: d.own.schedule.slice() };
+    if (d.own && (d.source === 'own' || !d.schedule.length)) return { slots: d.own.timeSlots && d.own.timeSlots.length ? d.own.timeSlots : slots(), list: d.own.schedule.slice() };
     return { slots: slots(), list: lessons().map(function (l) { var x = Object.assign({}, l), n = nameOf(l); x.subjectId = ownSubject(n, teacherOf(l)).id; x.name = n; x.teacher = teacherOf(l); return x; }) };
   }
   /* Папка предмета с таким названием (или новая) — чтобы урок открывал папку */
@@ -46,6 +50,22 @@
     if (!m) { m = { id: SP.hub.uid(), name: name, code: '', teacher: teacher || '', materials: [], tests: [], notes: '' }; d.subjects.push(m); }
     else { delete m.base; if (!m.teacher && teacher) m.teacher = teacher; }
     return m;
+  }
+  /* Вечерние пары (для вечерней смены) — можно добавить ниже по одной */
+  var EVENING = [['15:40', '16:30'], ['16:40', '17:30'], ['17:40', '18:30'], ['18:40', '19:30']];
+  function nextEvening() {
+    var s = slots(), end = s.length ? toMin(s[s.length - 1].end) : 0;
+    return EVENING.filter(function (e) { return toMin(e[0]) >= end; })[0] || null;
+  }
+  function addSlot() {
+    var e = nextEvening(); if (!e) return;
+    var c = ownCopy(); c.slots = c.slots.concat([{ id: 'ev-' + e[0].replace(':', ''), start: e[0] + ':00', end: e[1] + ':00' }]);
+    SP.hub.setOwn(c.slots, c.list);
+  }
+  function dropSlot(id) {
+    var c = ownCopy(); c.slots = c.slots.filter(function (s) { return String(s.id) !== String(id); });
+    c.list = c.list.filter(function (l) { return String(l.slotId) !== String(id); });
+    SP.hub.setOwn(c.slots, c.list);
   }
   function put(day, slotId, val) {
     var c = ownCopy();
@@ -69,17 +89,24 @@
         var n = lessons().filter(function (l) { return Number(l.day) === i; }).length;
         return '<button type="button" role="tab" data-seday="' + i + '" aria-selected="' + (i === E.day) + '" aria-pressed="' + (i === E.day) + '">' + esc(d) + (n ? '<b class="se-n">' + n + '</b>' : '') + '</button>';
       }).join('') + '</div><ul class="se-list">';
-    slots().forEach(function (s, i) {
+    var all = slots(), used = function (id) { return lessons().some(function (l) { return String(l.slotId) === String(id); }); };
+    all.forEach(function (s, i) {
       var l = at(E.day, s.id);
-      h += '<li><button type="button" class="se-slot' + (l ? ' has' : '') + '" data-seslot="' + esc(s.id) + '"><span class="se-time"><b>' + (i + 1) + '</b>' + esc(hhmm(s.start)) + '<br>' + esc(hhmm(s.end)) + '</span>' +
+      /* добавленную вечернюю пару (последнюю, без занятий) можно убрать */
+      var rm = i === all.length - 1 && /^ev-/.test(String(s.id)) && !used(s.id);
+      h += '<li class="se-li">' + (rm ? '<button type="button" class="btn btn-ghost btn-icon btn-sm se-rm" data-serm="' + esc(s.id) + '" aria-label="' + esc(SP.t('se.rmSlot')) + '">' + SP.icon('x', 'ic-sm') + '</button>' : '') + '<button type="button" class="se-slot' + (l ? ' has' : '') + '" data-seslot="' + esc(s.id) + '"><span class="se-time"><b>' + (i + 1) + '</b>' + esc(hhmm(s.start)) + '<br>' + esc(hhmm(s.end)) + '</span>' +
         (l ? '<span class="se-body"><b>' + esc(nameOf(l)) + '</b><span class="small muted">' + esc([l.room ? SP.t('se.roomShort') + ' ' + l.room : '', teacherOf(l)].filter(Boolean).join(' · ')) + '</span></span>' + SP.icon('pencil', 'ic-sm')
           : '<span class="se-body se-empty">' + SP.icon('plus', 'ic-sm') + esc(SP.t('se.add')) + '</span>') + '</button></li>';
     });
+    var ev = nextEvening();
+    if (ev) h += '<li><button type="button" class="btn btn-ghost btn-block se-more" id="seMore">' + SP.icon('plus', 'ic-sm') + '<span>' + esc(SP.t('se.moreSlot', { t: ev[0] + '–' + ev[1] })) + '</span></button></li>';
     return h + '</ul></section>';
   };
   E.wire = function (root, rerender) {
     var d = SP.$('#seDone', root); if (d) d.onclick = function () { E.on = false; rerender(); window.scrollTo(0, 0); };
     SP.$$('[data-seday]', root).forEach(function (b) { b.onclick = function () { E.day = +b.getAttribute('data-seday'); rerender(); var n = SP.$('[data-seday="' + E.day + '"]', root); if (n) n.focus(); }; });
+    var mo = SP.$('#seMore', root); if (mo) mo.onclick = function () { addSlot(); rerender(); };
+    SP.$$('[data-serm]', root).forEach(function (b) { b.onclick = function () { dropSlot(b.getAttribute('data-serm')); rerender(); }; });
     SP.$$('[data-seslot]', root).forEach(function (b) { b.onclick = function () { cell(E.day, b.getAttribute('data-seslot'), rerender); }; });
   };
   E.start = function (rerender) { E.on = true; rerender(); window.scrollTo(0, 0); };

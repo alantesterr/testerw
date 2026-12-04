@@ -144,6 +144,8 @@
     if (!box || !box.isConnected) return;
     var groups = core.groups(), has = core.hasKey(), g = groups.filter(function (x) { return x.folder === dir; })[0];
     var h = '<div class="row dev-bar"><label class="row row-nowrap"><span class="small muted">' + esc(SP.t('dev.group')) + '</span><select class="input" id="dsGroup">' + groups.map(function (x) { return opt(x.folder, x.name, dir); }).join('') + '</select></label>' +
+      /* расписание, которое принесла программа «Мои оценки» (Platonus → Timetable) на этом устройстве */
+      '<button type="button" class="btn btn-primary" id="dsTt">' + SP.icon('refresh-cw') + '<span>' + esc(SP.t('dev.s.fromTt')) + '</span></button>' +
       '<button type="button" class="btn" id="dsFile">' + SP.icon('upload') + '<span>' + esc(SP.t('dev.s.file')) + '</span></button>' +
       (groups.length > 1 ? '<button type="button" class="btn" id="dsCopy">' + SP.icon('copy') + '<span>' + esc(SP.t('dev.s.copy')) + '</span></button>' : '') +
       '<button type="button" class="btn btn-ghost" id="dsReload">' + SP.icon('refresh-cw') + '<span>' + esc(SP.t('dev.reload')) + '</span></button>' +
@@ -286,6 +288,7 @@
       SP.confirm({ title: SP.t('dev.reload'), text: SP.t('dev.s.reloadText'), okLabel: SP.t('dev.reload'), danger: true }).then(function (ok) { if (ok) { SP.store.del(dkey()); load(dir, true); } });
     });
     on('#dsFile', fromFile);
+    on('#dsTt', fromTimetable);
     on('#dsCopy', copyDialog);
   }
   function wire() {
@@ -318,6 +321,18 @@
   }
   /* после перерисовки снова раскрыть «Предметы» (0) или «Время пар» (1) */
   function keepOpen(i) { var d = SP.$$('.ds-more', box)[i]; if (d) d.open = true; }
+  /* «Из моего Timetable»: что программа взяла с Platonus/Timetable — черновиком курса; «Опубликовать» — у всех */
+  function fromTimetable() {
+    var tt = SP.data && SP.data.timetable(), d = SP.hub.data();
+    var src = tt && Array.isArray(tt.schedule) && tt.schedule.length ? tt : (d.source === 'own' && d.own && d.own.schedule.length ? { timeSlots: d.own.timeSlots, schedule: d.own.schedule, subjects: d.subjects } : null);
+    if (!src) { SP.toast(SP.t('dev.s.ttNone'), 'warning', { ms: 8000 }); return; }
+    var ids = {}; src.schedule.forEach(function (l) { ids[l.subjectId] = 1; });
+    var subs = (src.subjects || []).filter(function (j) { return ids[j.id]; }).map(function (j) { return { id: j.id, code: j.code || '', name: SP.hub.cleanName(j.name), teacher: j.teacher || '' }; });
+    var n = norm({ timeSlots: src.timeSlots, subjects: subs, schedule: src.schedule, period: S.period });
+    if (!n.schedule.length) { SP.toast(SP.t('dev.s.ttNone'), 'warning', { ms: 8000 }); return; }
+    n.version = S.version; S = n; changed(true);
+    SP.toast(SP.t('dev.s.ttOk', { n: S.schedule.length }), 'success', { ms: 8000 });
+  }
   function fromFile() {
     var inp = SP.el('<input type="file" accept=".json,.html,.htm,application/json,text/html" hidden>'); document.body.appendChild(inp);
     inp.onchange = function () {

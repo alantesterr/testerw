@@ -22,6 +22,13 @@
     keys: function () { try { return Object.keys(localStorage); } catch (e) { return []; } }
   };
 
+  /* Данные группы: у ИР-252 (и без группы) — прежние ключи; у любой другой группы — свои, с нуля
+     (расписание, папки, Timetable, оценки не смешиваются с ИР-252). */
+  SP.gkey = function (key) {
+    var g = String(window.SP_GROUP || '').toUpperCase().replace(/[^0-9A-ZА-ЯЁӘҒҚҢӨҰҮҺІ]/g, '');
+    return !g || g === 'ИР252' ? key : key + ':' + g;
+  };
+
   /* IndexedDB: одна «полка» (object store) files в каждой базе */
   var dbs = {};
   SP.idb = function (name) {

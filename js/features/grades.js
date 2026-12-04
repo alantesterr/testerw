@@ -23,7 +23,7 @@
   function who() { return String(((SP.auth.user() || {}).login) || '').toLowerCase(); }
 
   /* ---------- Журнал ---------- */
-  function jKey() { return 'sp-journal-v1:' + who(); }
+  function jKey() { return SP.gkey('sp-journal-v1:' + who()); }
   function jState() { var s = SP.store.get(jKey(), null); if (!s || !Array.isArray(s.items)) s = { items: [] }; return s; }
   function jSave(s) { SP.store.set(jKey(), s); }
   function ring(label, v, emptyTxt, key) {

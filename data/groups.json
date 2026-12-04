@@ -1,14 +1,10 @@
 {
-  "version": "2026-12-04.1",
+  "version": "2026-12-04.2",
   "groups": [
     {
       "name": "ИР-252",
       "folder": "ir-252",
       "legacy": true
-    },
-    {
-      "name": "ИК-252",
-      "folder": "ik-252"
     },
     {
       "name": "Гости",

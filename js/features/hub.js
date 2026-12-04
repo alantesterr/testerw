@@ -33,7 +33,7 @@
     }
     return d;
   }
-  var data = normalize(SP.store.get(STORE, null));
+  var data = normalize(SP.store.get(SP.gkey(STORE), null));
 
   var hasOwn = function (s) { return (s.materials || []).length || (s.tests || []).length || String(s.notes || '').trim(); };
   function persistView() {
@@ -50,7 +50,7 @@
   function save() {
     data.updatedAt = new Date().toISOString();
     try {
-      localStorage.setItem(STORE, JSON.stringify(persistView(), function (k, v) { return (k === 'content' && this && this.stored) ? undefined : v; }));
+      localStorage.setItem(SP.gkey(STORE), JSON.stringify(persistView(), function (k, v) { return (k === 'content' && this && this.stored) ? undefined : v; }));
       return true;
     } catch (e) { SP.toast(SP.t('hub.storageFull'), 'danger'); return false; }
   }
@@ -407,7 +407,7 @@
     });
     slots.sort(function (a, b) { return a.start.localeCompare(b.start); });
 
-    var old = SP.store.get(TT_KEY, null), first = !old;
+    var old = SP.store.get(SP.gkey(TT_KEY), null), first = !old;
     var sigL = function (arr, ts) { var st = {}; (ts || []).forEach(function (s) { st[s.id] = s.start; }); return JSON.stringify((arr || []).map(function (l) { return [l.day, st[l.slotId], l.name, l.room, l.teacher]; }).sort()); };
     /* «изменилось» — если поменялась какая-то из недель, что были и раньше (или неделя-образец) */
     var changed = !first && (old.weeks
@@ -427,13 +427,13 @@
     });
     /* schedule — неделя-образец (для папок и недель без данных), weeks — каждая неделя как в Timetable */
     var next = { at: new Date().toISOString(), monday: pick.monday, timeSlots: slots, subjects: subjects, schedule: byWeek[pick.monday], weeks: byWeek, links: links };
-    SP.store.set(TT_KEY, next);
+    SP.store.set(SP.gkey(TT_KEY), next);
     if (first) { data.pref = 'timetable'; save(); }
     applyLayers();
     return { first: first, changed: changed, lessons: pick.schedule.length, news: news };
   }
   function ttLink(date, start, name) {
-    var t = SP.store.get(TT_KEY, null), day = t && t.links && t.links[isoDay(date)];
+    var t = SP.store.get(SP.gkey(TT_KEY), null), day = t && t.links && t.links[isoDay(date)];
     return day ? day[ttLinkKey(start, name)] || '' : '';
   }
 
@@ -702,10 +702,17 @@
     subjectNames: function () { var seen = {}; return data.subjects.map(function (x) { return cleanName(x.name); }).filter(function (n) { if (!n || seen[n]) return false; seen[n] = 1; return true; }); },
     defaultSlots: defaultSlots,
     /* Пересчитать после смены группы (другая папка курса) */
-    reloadBase: function () { base = SP.store.get(baseKey(), null); applyLayers(); return refreshBase(false); }
+    reloadBase: function () { swapGroup(); base = SP.store.get(baseKey(), null); applyLayers(); return refreshBase(false); }
   };
 
   SP.on('data', function () { applyLayers(); });
+  /* сменилась группа — свои данные этой группы (у новых групп — пусто) */
+  var curKey = SP.gkey(STORE);
+  function swapGroup() {
+    if (SP.gkey(STORE) === curKey) return;
+    curKey = SP.gkey(STORE); data = normalize(SP.store.get(curKey, null));
+    IDB.ready().then(loadAllContent).then(function () { SP.emit('hub'); });
+  }
   SP.on('auth', function () { SP.hub.reloadBase(); });
   applyLayers();
   IDB.ready().then(function () { return loadAllContent(); }).then(function () { SP.emit('hub'); });

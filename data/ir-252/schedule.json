@@ -1,6 +1,6 @@
 {
-  "version": "2026-11-17.1",
-  "updatedAt": "2026-11-17T10:12:52.246Z",
+  "version": "2026-12-04.1",
+  "updatedAt": "2026-12-04T14:15:15.107Z",
   "period": {
     "start": "2026-09-07",
     "weeks": 15,
@@ -8,71 +8,106 @@
   },
   "timeSlots": [
     {
-      "id": "p1",
+      "id": "slot0",
       "start": "08:30",
       "end": "09:20"
     },
     {
-      "id": "p2",
+      "id": "slot1",
       "start": "09:30",
       "end": "10:20"
     },
     {
-      "id": "p3",
+      "id": "slot2",
       "start": "10:30",
       "end": "11:20"
     },
     {
-      "id": "p4",
+      "id": "slot3",
       "start": "11:30",
       "end": "12:20"
     },
     {
-      "id": "p5",
+      "id": "slot4",
       "start": "12:30",
       "end": "13:20"
     },
     {
-      "id": "p6",
+      "id": "slot5",
       "start": "13:40",
       "end": "14:30"
+    },
+    {
+      "id": "slot6",
+      "start": "14:40",
+      "end": "15:30"
+    },
+    {
+      "id": "slot7",
+      "start": "15:40",
+      "end": "16:30"
+    },
+    {
+      "id": "slot8",
+      "start": "16:40",
+      "end": "17:30"
+    },
+    {
+      "id": "slot9",
+      "start": "17:40",
+      "end": "18:30"
+    },
+    {
+      "id": "slot10",
+      "start": "18:40",
+      "end": "19:30"
+    },
+    {
+      "id": "slot11",
+      "start": "19:40",
+      "end": "20:30"
+    },
+    {
+      "id": "slot12",
+      "start": "20:40",
+      "end": "21:30"
     }
   ],
   "subjects": [
     {
-      "id": "s43334",
+      "id": "tt:архитектура компьютера",
       "code": "",
       "name": "Архитектура компьютера",
       "teacher": "Жак Ирина Николаевна"
     },
     {
-      "id": "s48108",
+      "id": "tt:философия",
       "code": "",
       "name": "Философия",
       "teacher": "Абдукаликова Гульнара Копеевна"
     },
     {
-      "id": "s43381",
+      "id": "tt:информационно-коммуникационные технологии",
       "code": "",
       "name": "Информационно-коммуникационные технологии",
       "teacher": "Жак Ирина Николаевна"
     },
     {
-      "id": "s43423",
-      "code": "",
-      "name": "Исследование операций",
-      "teacher": "Ильяшева Гулжамал Ирановна"
-    },
-    {
-      "id": "s43515",
+      "id": "tt:object-oriented programming (borland c ++ builder)",
       "code": "",
       "name": "Object-Oriented Programming (Borland C ++ Builder)",
       "teacher": "Атаев Ержан Курманович"
     },
     {
-      "id": "s44169",
+      "id": "tt:исследование операций",
       "code": "",
-      "name": "Физическая культура",
+      "name": "Исследование операций",
+      "teacher": "Ильяшева Гулжамал Ирановна"
+    },
+    {
+      "id": "tt:физическая культура 3",
+      "code": "",
+      "name": "Физическая культура 3",
       "teacher": "Исмаилова Светлана Ивановна"
     }
   ],
@@ -80,217 +115,217 @@
     {
       "id": "lesson-1",
       "day": 0,
-      "slotId": "p1",
-      "subjectId": "s43334",
+      "slotId": "slot0",
+      "subjectId": "tt:архитектура компьютера",
       "code": "",
       "name": "Архитектура компьютера",
       "kind": "Лекция",
-      "room": "218",
-      "building": "Главный корпус",
+      "room": "218 (Главный корпус)",
+      "building": "",
       "teacher": "Жак Ирина Николаевна"
     },
     {
       "id": "lesson-2",
       "day": 0,
-      "slotId": "p3",
-      "subjectId": "s43423",
+      "slotId": "slot2",
+      "subjectId": "tt:исследование операций",
       "code": "",
       "name": "Исследование операций",
       "kind": "Лекция",
-      "room": "523",
-      "building": "Главный корпус",
+      "room": "523 (Главный корпус)",
+      "building": "",
       "teacher": "Ильяшева Гулжамал Ирановна"
     },
     {
       "id": "lesson-3",
       "day": 0,
-      "slotId": "p5",
-      "subjectId": "s44169",
+      "slotId": "slot4",
+      "subjectId": "tt:физическая культура 3",
       "code": "",
-      "name": "Физическая культура",
+      "name": "Физическая культура 3",
       "kind": "Практика",
-      "room": "223 (спортзал)",
-      "building": "Корпус №4",
+      "room": "223 (спортзал) (Корпус №4)",
+      "building": "",
       "teacher": "Исмаилова Светлана Ивановна"
     },
     {
       "id": "lesson-4",
       "day": 0,
-      "slotId": "p6",
-      "subjectId": "s44169",
+      "slotId": "slot5",
+      "subjectId": "tt:физическая культура 3",
       "code": "",
-      "name": "Физическая культура",
+      "name": "Физическая культура 3",
       "kind": "Практика",
-      "room": "223 (спортзал)",
-      "building": "Корпус №4",
+      "room": "223 (спортзал) (Корпус №4)",
+      "building": "",
       "teacher": "Исмаилова Светлана Ивановна"
     },
     {
       "id": "lesson-5",
       "day": 1,
-      "slotId": "p2",
-      "subjectId": "s43515",
+      "slotId": "slot1",
+      "subjectId": "tt:object-oriented programming (borland c ++ builder)",
       "code": "",
       "name": "Object-Oriented Programming (Borland C ++ Builder)",
       "kind": "Лабораторная",
-      "room": "502",
-      "building": "Главный корпус",
+      "room": "502 (Главный корпус)",
+      "building": "",
       "teacher": "Атаев Ержан Курманович"
     },
     {
       "id": "lesson-6",
       "day": 1,
-      "slotId": "p3",
-      "subjectId": "s43515",
+      "slotId": "slot2",
+      "subjectId": "tt:object-oriented programming (borland c ++ builder)",
       "code": "",
       "name": "Object-Oriented Programming (Borland C ++ Builder)",
       "kind": "Лабораторная",
-      "room": "502",
-      "building": "Главный корпус",
+      "room": "502 (Главный корпус)",
+      "building": "",
       "teacher": "Атаев Ержан Курманович"
     },
     {
       "id": "lesson-7",
       "day": 2,
-      "slotId": "p1",
-      "subjectId": "s48108",
+      "slotId": "slot0",
+      "subjectId": "tt:философия",
       "code": "",
       "name": "Философия",
       "kind": "Практика",
-      "room": "306",
-      "building": "Корпус №4",
+      "room": "306 (Корпус №4)",
+      "building": "",
       "teacher": "Абдукаликова Гульнара Копеевна"
     },
     {
       "id": "lesson-8",
       "day": 2,
-      "slotId": "p2",
-      "subjectId": "s43423",
+      "slotId": "slot1",
+      "subjectId": "tt:исследование операций",
       "code": "",
       "name": "Исследование операций",
       "kind": "Лабораторная",
-      "room": "504",
-      "building": "Главный корпус",
+      "room": "504 (Главный корпус)",
+      "building": "",
       "teacher": "Ильяшева Гулжамал Ирановна"
     },
     {
       "id": "lesson-9",
       "day": 2,
-      "slotId": "p3",
-      "subjectId": "s43423",
+      "slotId": "slot2",
+      "subjectId": "tt:исследование операций",
       "code": "",
       "name": "Исследование операций",
       "kind": "Лабораторная",
-      "room": "504",
-      "building": "Главный корпус",
+      "room": "504 (Главный корпус)",
+      "building": "",
       "teacher": "Ильяшева Гулжамал Ирановна"
     },
     {
       "id": "lesson-10",
       "day": 2,
-      "slotId": "p4",
-      "subjectId": "s43334",
+      "slotId": "slot3",
+      "subjectId": "tt:архитектура компьютера",
       "code": "",
       "name": "Архитектура компьютера",
       "kind": "Лабораторная",
-      "room": "611",
-      "building": "Главный корпус",
+      "room": "611 (Главный корпус)",
+      "building": "",
       "teacher": "Жак Ирина Николаевна"
     },
     {
       "id": "lesson-11",
       "day": 2,
-      "slotId": "p5",
-      "subjectId": "s43334",
+      "slotId": "slot4",
+      "subjectId": "tt:архитектура компьютера",
       "code": "",
       "name": "Архитектура компьютера",
       "kind": "Лабораторная",
-      "room": "611",
-      "building": "Главный корпус",
+      "room": "611 (Главный корпус)",
+      "building": "",
       "teacher": "Жак Ирина Николаевна"
     },
     {
       "id": "lesson-12",
       "day": 3,
-      "slotId": "p1",
-      "subjectId": "s43381",
+      "slotId": "slot0",
+      "subjectId": "tt:информационно-коммуникационные технологии",
       "code": "",
       "name": "Информационно-коммуникационные технологии",
       "kind": "Лекция",
-      "room": "512",
-      "building": "Главный корпус",
+      "room": "512 (Главный корпус)",
+      "building": "",
       "teacher": "Жак Ирина Николаевна"
     },
     {
       "id": "lesson-13",
       "day": 3,
-      "slotId": "p2",
-      "subjectId": "s43381",
+      "slotId": "slot1",
+      "subjectId": "tt:информационно-коммуникационные технологии",
       "code": "",
       "name": "Информационно-коммуникационные технологии",
       "kind": "Лабораторная",
-      "room": "222",
-      "building": "Главный корпус",
+      "room": "222 (Главный корпус)",
+      "building": "",
       "teacher": "Жак Ирина Николаевна"
     },
     {
       "id": "lesson-14",
       "day": 3,
-      "slotId": "p3",
-      "subjectId": "s43381",
+      "slotId": "slot2",
+      "subjectId": "tt:информационно-коммуникационные технологии",
       "code": "",
       "name": "Информационно-коммуникационные технологии",
       "kind": "Лабораторная",
-      "room": "222",
-      "building": "Главный корпус",
+      "room": "222 (Главный корпус)",
+      "building": "",
       "teacher": "Жак Ирина Николаевна"
     },
     {
       "id": "lesson-15",
       "day": 4,
-      "slotId": "p1",
-      "subjectId": "s48108",
+      "slotId": "slot0",
+      "subjectId": "tt:философия",
       "code": "",
       "name": "Философия",
       "kind": "Лекция",
-      "room": "Актовый зал (302)",
-      "building": "Корпус №4",
+      "room": "Актовый зал (302) (Корпус №4)",
+      "building": "",
       "teacher": "Абдукаликова Гульнара Копеевна"
     },
     {
       "id": "lesson-16",
       "day": 4,
-      "slotId": "p2",
-      "subjectId": "s48108",
+      "slotId": "slot1",
+      "subjectId": "tt:философия",
       "code": "",
       "name": "Философия",
       "kind": "Лекция",
-      "room": "Актовый зал (302)",
-      "building": "Корпус №4",
+      "room": "Актовый зал (302) (Корпус №4)",
+      "building": "",
       "teacher": "Абдукаликова Гульнара Копеевна"
     },
     {
       "id": "lesson-17",
       "day": 4,
-      "slotId": "p4",
-      "subjectId": "s43515",
+      "slotId": "slot3",
+      "subjectId": "tt:object-oriented programming (borland c ++ builder)",
       "code": "",
       "name": "Object-Oriented Programming (Borland C ++ Builder)",
       "kind": "Лекция",
-      "room": "501",
-      "building": "Главный корпус",
+      "room": "501 (Главный корпус)",
+      "building": "",
       "teacher": "Атаев Ержан Курманович"
     },
     {
       "id": "lesson-18",
       "day": 4,
-      "slotId": "p5",
-      "subjectId": "s43515",
+      "slotId": "slot4",
+      "subjectId": "tt:object-oriented programming (borland c ++ builder)",
       "code": "",
       "name": "Object-Oriented Programming (Borland C ++ Builder)",
       "kind": "Лекция",
-      "room": "501",
-      "building": "Главный корпус",
+      "room": "501 (Главный корпус)",
+      "building": "",
       "teacher": "Атаев Ержан Курманович"
     }
   ]

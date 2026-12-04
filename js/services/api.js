@@ -28,6 +28,9 @@
     /* «ир252уск» → «ИР-252 (уск)»; при наборе ставит дефис сам */
     format: function (raw, typing) {
       var s = String(raw || '').trim(); if (!s) return '';
+      /* группа из списка с особым названием («Гости») — как в списке */
+      var known = SP.groups && SP.groups.list().filter(function (g) { return nk(g.name) === nk(s) && !VALID.test(g.name); })[0];
+      if (known) return known.name;
       var m = s.match(new RegExp('^\\s*([' + L_ANY + ']*)\\s*(-?)\\s*(\\d{0,3})\\s*\\(?\\s*([' + L_ANY + ']*)\\s*\\)?\\s*$'));
       if (!m) return s.toUpperCase();
       var letters = m[1].toLocaleUpperCase('ru-RU').slice(0, 5), dash = m[2], digits = m[3], suf = m[4].toLocaleLowerCase('ru-RU');
@@ -37,7 +40,7 @@
       else if (typing && digits.length === 3 && /\(\s*$/.test(s)) out += ' (';
       return out;
     },
-    valid: function (v) { return VALID.test(String(v || '')); },
+    valid: function (v) { return VALID.test(String(v || '')) || !!(v && SP.groups && SP.groups.list().some(function (g) { return nk(g.name) === nk(v); })); },
     /* Поле группы: автоформат, проверка, выпадающие подсказки (мышь, касание, ↑ ↓ Enter) */
     attach: function (input, errEl) {
       var wrap = input.closest('.ac') || input.parentNode, list = null, items = [], sel = -1, lid = SP.uid('ac-');
@@ -97,7 +100,7 @@
     resolve: function (name) {
       if (!name) return null;
       var g = SP.groups.list().filter(function (x) { return nk(x.name) === nk(name); })[0];
-      return { name: g ? g.name : String(name).trim(), folder: (g && g.folder) || SP.slug(name), legacy: !!(g && g.legacy) };
+      return { name: g ? g.name : String(name).trim(), folder: (g && g.folder) || SP.slug(name), legacy: !!(g && g.legacy), guest: !!(g && g.guest) };
     }
   };
 })();

@@ -29,6 +29,8 @@
     window.SP_GROUP = g ? g.name : '';
     window.SP_GROUP_DIR = g ? g.folder : '';
     window.SP_LEGACY = g ? g.legacy : false;
+    window.SP_GUEST = g ? g.guest : false;
+    document.documentElement.classList.toggle('sp-guest', !!window.SP_GUEST);
   }
 
   SP.auth = {
@@ -81,6 +83,16 @@
   applyGroup();
   SP.groups.load().then(applyGroup);
 
+  /* Гость: коротко, что можно сделать (показывается после входа в группу «Гости») */
+  function guestHello() {
+    var st = [['calendar-days', 'schedule'], ['graduation-cap', 'grades'], ['list-checks', 'tester']];
+    var m = SP.modal({ title: SP.t('guest.title'), body: '<ol class="guest-steps">' + st.map(function (x, i) {
+      return '<li>' + SP.icon(x[0]) + '<div><b>' + SP.esc(SP.t('guest.s' + (i + 1))) + '</b><span class="small muted">' + SP.esc(SP.t('guest.s' + (i + 1) + 't')) + '</span></div></li>';
+    }).join('') + '</ol>', actions: [{ label: SP.t('guest.go'), icon: 'arrow-right', kind: 'primary', onClick: function () { SP.navigate('schedule'); } }] });
+    return m;
+  }
+  SP.auth.guestHello = guestHello;
+
   function renderScreen(resolve) {
     document.body.classList.add('auth-open');
     var root = SP.$('#auth');
@@ -102,12 +114,19 @@
         '<div class="auth-top"><div class="sb-brand"><span class="logo">' + SP.icon('book-open') + '</span><span>StudyPlay</span></div>' + langSeg() + '</div>' +
         '<div class="auth-card card card-pad-lg"><form class="stack" id="setupForm" novalidate>' +
         '<div class="stack-sm"><h1 class="auth-title">' + SP.esc(SP.t('auth.welcomeTitle')) + '</h1><p class="muted small">' + SP.esc(SP.t('auth.welcomeSub')) + '</p></div>' +
-        '<div class="field"><label class="label" for="suGroup">' + SP.esc(SP.t('auth.group')) + '</label>' +
+        '<div class="su-groups" role="group" aria-label="' + SP.esc(SP.t('auth.group')) + '">' + SP.groups.list().map(function (g) {
+          return '<button type="button" class="su-g' + (g.guest ? ' su-guest' : '') + '" data-g="' + SP.esc(g.name) + '" aria-pressed="' + (SP.group.format(u.group || '') === g.name) + '">' + SP.icon(g.guest ? 'user-plus' : 'users') + '<span>' + SP.esc(g.guest ? SP.t('auth.guestBtn') : g.name) + '</span>' + (g.guest ? '<small>' + SP.esc(SP.t('auth.guestSub')) + '</small>' : '') + '</button>';
+        }).join('') + '</div>' +
+        '<div class="field"><label class="label" for="suGroup">' + SP.esc(SP.t('auth.groupOther')) + '</label>' +
         '<div class="ac"><input class="input" id="suGroup" value="' + SP.esc(u.group || '') + '" placeholder="' + SP.esc(SP.t('auth.groupPh')) + '"></div>' +
         '<span class="error-text" id="suGroupErr" role="alert"></span>' +
         '<span class="hint">' + SP.esc(SP.t('auth.groupHint')) + '</span></div>' +
         '<div class="field"><div class="label" id="suDevL">' + SP.esc(SP.t('auth.device')) + '</div>' + devSeg() +
         '<span class="hint">' + SP.esc(SP.t('auth.deviceHint', { d: SP.t('auth.dev.' + SP.settings.detected).toLowerCase() })) + '</span></div>' +
+        '<details class="su-pl"><summary>' + SP.icon('key-round', 'ic-sm') + '<span>' + SP.esc(SP.t('auth.plTitle')) + '</span><small>' + SP.esc(SP.t('auth.plOpt')) + '</small></summary>' +
+        '<div class="stack-sm"><input class="input" id="suLogin" autocomplete="username" placeholder="' + SP.esc(SP.t('auth.plLogin')) + '" aria-label="' + SP.esc(SP.t('auth.plLogin')) + '">' +
+        '<input class="input" id="suPw" type="password" autocomplete="current-password" placeholder="' + SP.esc(SP.t('auth.plPw')) + '" aria-label="' + SP.esc(SP.t('auth.plPw')) + '">' +
+        '<span class="hint">' + SP.esc(SP.t('auth.plHint')) + '</span></div></details>' +
         '<button type="submit" class="btn btn-primary btn-lg btn-block">' + SP.icon('arrow-right') + '<span>' + SP.esc(SP.t('auth.start')) + '</span></button>' +
         '<button type="button" class="link-btn small" id="suHow">' + SP.icon('shield-check', 'ic-sm') + ' ' + SP.esc(SP.t('auth.how')) + '</button>' +
         '</form></div>' +
@@ -116,18 +135,26 @@
       SP.$('#suHow', root).onclick = SP.auth.explain;
       SP.$$('[data-dev]', root).forEach(function (b) { b.onclick = function () { dev = b.getAttribute('data-dev'); SP.$$('[data-dev]', root).forEach(function (x) { var on = x === b; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); }; });
       SP.group.attach(SP.$('#suGroup', root), SP.$('#suGroupErr', root));
+      /* нажали на группу — сразу входим */
+      SP.$$('[data-g]', root).forEach(function (b) { b.onclick = function () { SP.$('#suGroup', root).value = b.getAttribute('data-g'); SP.$('#setupForm', root).requestSubmit ? SP.$('#setupForm', root).requestSubmit() : SP.$('#setupForm', root).onsubmit(new Event('submit')); }; });
       SP.$('#setupForm', root).onsubmit = function (e) {
         e.preventDefault();
         var gi = SP.$('#suGroup', root), group = SP.group.format(gi.value);
         if (group && !SP.group.valid(group)) { SP.$('#suGroupErr', root).textContent = SP.t('group.invalid'); gi.setAttribute('aria-invalid', 'true'); gi.focus(); return; }
         state = { mode: 'local', user: { group: group } };
+        /* логин и пароль Platonus — по желанию, только на этом устройстве (для автообновления оценок) */
+        var lg = SP.$('#suLogin', root).value.trim(), pw = SP.$('#suPw', root).value;
+        if (lg && pw && SP.pl && SP.pl.saveCreds) SP.pl.saveCreds({ login: lg, pw: pw }).catch(function () { });
         SP.settings.applyDevice(dev);
         save(); applyGroup(); SP.hub.reloadBase();
         root.innerHTML = ''; document.body.classList.remove('auth-open');
         resolve(state);
+        if (window.SP_GUEST) setTimeout(guestHello, 400);
       };
-      setTimeout(function () { var f = SP.$('#suGroup', root); if (f) f.focus(); }, 40);
     }
     draw();
+    /* список групп мог ещё не загрузиться (первый вход) — перерисовать кнопки групп */
+    var had = SP.groups.list().length;
+    SP.groups.load().then(function (l) { if (!had && l.length && SP.$('#setupForm', root)) draw(); });
   }
 })();

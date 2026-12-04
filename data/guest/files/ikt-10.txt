@@ -1,0 +1,59 @@
+<question>Что такое ИКТ?
+<variantright>Информационно-коммуникационные технологии
+<variant>Интернет и компьютерная техника
+<variant>Информационная кибернетическая теория
+<variant>Интегрированные компьютерные таблицы
+
+<question>Какое устройство относится к устройствам ввода?
+<variantright>Клавиатура
+<variant>Монитор
+<variant>Принтер
+<variant>Колонки
+
+<question>Сколько бит в одном байте?
+<variantright>8
+<variant>2
+<variant>10
+<variant>16
+
+<question>Что такое операционная система?
+<variantright>Программа, которая управляет компьютером и запускает другие программы
+<variant>Текстовый редактор
+<variant>Антивирус
+<variant>Браузер
+
+<question>Какой протокол используется для просмотра веб-страниц?
+<variantright>HTTP
+<variant>FTP
+<variant>SMTP
+<variant>POP3
+
+<question>Что из перечисленного является браузером?
+<variantright>Google Chrome
+<variant>Microsoft Word
+<variant>Windows
+<variant>Excel
+
+<question>Какая программа нужна для работы с электронными таблицами?
+<variantright>Microsoft Excel
+<variant>Microsoft Word
+<variant>Paint
+<variant>PowerPoint
+
+<question>Что такое IP-адрес?
+<variantright>Уникальный номер устройства в сети
+<variant>Адрес электронной почты
+<variant>Пароль от Wi-Fi
+<variant>Название сайта
+
+<question>Какой из этих паролей самый надёжный?
+<variantright>K7#pL9!qW2
+<variant>123456
+<variant>qwerty
+<variant>password
+
+<question>Что такое облачное хранилище?
+<variantright>Место в интернете, где можно хранить файлы
+<variant>Флешка
+<variant>Жёсткий диск компьютера
+<variant>Папка «Загрузки»

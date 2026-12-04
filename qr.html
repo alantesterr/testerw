@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyPlay — QR-код</title>
+<link rel="icon" href="assets/favicon.svg">
+<style>
+  html, body { margin: 0; height: 100%; background: #0f1115; color: #e8eaf0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vh; padding: 3vh 4vw; box-sizing: border-box; text-align: center; }
+  h1 { margin: 0; font-size: clamp(1.8rem, 5vh, 3.4rem); }
+  p { margin: 0; font-size: clamp(1rem, 2.8vh, 1.6rem); color: #aab0c0; }
+  .qr { background: #fff; padding: 2vh; border-radius: 24px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  .qr img { display: block; width: min(62vh, 82vw); height: auto; image-rendering: pixelated; }
+  .url { font-size: clamp(1rem, 3vh, 1.8rem); font-weight: 700; color: #7aa7ff; word-break: break-all; }
+  ol { margin: 0; padding: 0; list-style: none; display: flex; gap: 2vw; flex-wrap: wrap; justify-content: center; font-size: clamp(.9rem, 2.2vh, 1.3rem); color: #cfd4e0; }
+  ol li { background: #1a1e27; border: 1px solid #2a3040; border-radius: 99px; padding: .4em 1em; }
+  ol b { color: #7aa7ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>StudyPlay</h1>
+  <p>Наведи камеру телефона на код</p>
+  <div class="qr"><img src="assets/qr-site.svg" alt="QR-код: alantesterr.github.io/testerw"></div>
+  <div class="url">alantesterr.github.io/testerw</div>
+  <ol>
+    <li><b>1</b> Нажми «Я гость»</li>
+    <li><b>2</b> Заполни расписание</li>
+    <li><b>3</b> Поставь оценки</li>
+    <li><b>4</b> Пройди тест ИКТ</li>
+  </ol>
+</main>
+</body>
+</html>

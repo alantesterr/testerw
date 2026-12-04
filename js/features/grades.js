@@ -26,11 +26,11 @@
   function jKey() { return 'sp-journal-v1:' + who(); }
   function jState() { var s = SP.store.get(jKey(), null); if (!s || !Array.isArray(s.items)) s = { items: [] }; return s; }
   function jSave(s) { SP.store.set(jKey(), s); }
-  function ring(label, v, emptyTxt) {
+  function ring(label, v, emptyTxt, key) {
     /* Как в Shokan: целое число, пусто — серый «0» (или emptyTxt, например «—», где оценки не бывает) */
     var txt = v == null ? (emptyTxt || '0') : String(Math.round(v)), c = 2 * Math.PI * 16, len = Math.max(0, Math.min(100, v || 0)) / 100 * c;
-    return '<div class="jr-ring"><span>' + esc(label) + '</span><div class="ring ' + ringCls(v) + '" role="img" aria-label="' + esc(label + ': ' + txt) + '"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="bg" cx="20" cy="20" r="16"/>' +
-      (len ? '<circle class="fg" cx="20" cy="20" r="16" stroke-dasharray="' + len.toFixed(2) + ' ' + c.toFixed(2) + '"/>' : '') + '</svg><b>' + esc(txt) + '</b></div></div>';
+    return (key ? '<button type="button" class="jr-ring jr-tap" data-ring="' + key + '"><span>' : '<div class="jr-ring"><span>') + esc(label) + '</span><div class="ring ' + ringCls(v) + '" role="img" aria-label="' + esc(label + ': ' + txt) + '"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="bg" cx="20" cy="20" r="16"/>' +
+      (len ? '<circle class="fg" cx="20" cy="20" r="16" stroke-dasharray="' + len.toFixed(2) + ' ' + c.toFixed(2) + '"/>' : '') + '</svg><b>' + esc(txt) + '</b></div>' + (key ? '</button>' : '</div>');
   }
   /* «В картотеке нет преподавателя по данной дисциплине» и т. п. — значит, преподаватель не указан */
   function noTeacher(t) { return /нет\s+преподавател|картотек|оқытушы\s+жоқ|no\s+teacher/i.test(String(t || '')); }
@@ -113,11 +113,9 @@
     return '<article class="jr-card" data-id="' + esc(it.id) + '"><div class="jr-top"><div class="jr-title"><h3 class="jr-name">' + esc(it.name || '—') + '</h3>' +
       '<div class="jr-teach">' + (it.teachers ? esc(teachLabel(it.teachers)) : '&nbsp;') + '</div></div>' +
       '<button type="button" class="btn btn-ghost btn-icon btn-sm" data-edit="' + esc(it.id) + '" aria-label="' + esc(SP.t('jr.edit')) + '" data-tip="' + esc(SP.t('jr.edit')) + '">' + SP.icon('chevron-right') + '</button></div>' +
-      '<div class="jr-rings">' + ring(SP.t('jr.cur'), v.c) + ring(SP.t('jr.rating'), v.R) + ring(SP.t('jr.exam'), v.e) + ring(SP.t('jr.final'), v.F) +
-      /* РК — только когда поставлен (как в Shokan) */
-      (v.r1 != null ? ring(SP.t('jr.rk1'), v.r1) : '') + (v.r2 != null ? ring(SP.t('jr.rk2'), v.r2) : '') +
-      /* Нет ни одного РК — пустое место под строку, чтобы все карточки были одной высоты */
-      (v.r1 == null && v.r2 == null ? ring(SP.t('jr.rk1'), null).replace('class="jr-ring"', 'class="jr-ring jr-ph" aria-hidden="true"') : '') + '</div>' +
+      /* нажать на кружок — изменить оценку прямо тут (РК 1, РК 2, Экзамен) или открыть список текущих (Ср. тек.) */
+      '<div class="jr-rings">' + ring(SP.t('jr.cur'), v.c, '', 'c') + ring(SP.t('jr.rating'), v.R, '', 'R') + ring(SP.t('jr.exam'), v.e, '', 'e') + ring(SP.t('jr.final'), v.F, '', 'F') +
+      ring(SP.t('jr.rk1'), v.r1, '', 'r1') + ring(SP.t('jr.rk2'), v.r2, '', 'r2') + '</div>' +
       /* подсказка; если её нет — пустое место той же высоты */
       '<p class="small jr-hint ' + hn.cls + (hn.text ? '' : ' jr-ph') + '"' + (hn.text ? '' : ' aria-hidden="true"') + '>' + SP.icon('info', 'ic-sm') + '<span>' + esc(hn.text || '—') + '</span></p></article>';
   }
@@ -248,7 +246,6 @@
     if (!root) return;
     var html = SP.pageHead({ title: SP.t('nav.grades') });
     /* переключатель «Домашка · Оценки» (Оценок нет в меню) — js/features/homework.js */
-    if (SP.homework) html += SP.homework.switchHtml('grades');
     html += journalHtml();
     root.innerHTML = '<div class="page">' + html + '</div>';
     wire();
@@ -372,6 +369,7 @@
       fileIn.value = '';
     };
     on('#jrHow', function () { SP.modal({ title: SP.t('jr.how'), size: 'lg', body: SP.t('jr.howHtml') }); });
+    SP.$$('[data-ring]', root).forEach(function (b) { b.onclick = function () { var c = b.closest('.jr-card'); if (c) quickEdit(c.getAttribute('data-id'), b.getAttribute('data-ring')); }; });
     SP.$$('[data-edit]', root).forEach(function (b) { b.onclick = function () { editing = b.getAttribute('data-edit'); render(); var i = $('#je-newg') || $('#je-cur'); if (i) i.focus(); }; });
     /* Правка на месте: каждое поле сохраняется сразу, расчёт обновляется */
     var ec = SP.$('.jr-edit', root) && SP.$('.jr-edit', root).closest('.jr-card');
@@ -425,6 +423,54 @@
       };
     });
     SP.$$('.jr-edit input', root).forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var s = i.closest('.jr-card').querySelector('[data-save]'); if (s) s.click(); } else if (e.key === 'Escape') { var c = i.closest('.jr-card').querySelector('[data-cancel]'); if (c) c.click(); } }); });
+  }
+
+  /* ---------- Быстрая правка: нажали на кружок ---------- */
+  function quickEdit(id, key) {
+    var st = jState(), it = st.items.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    if (key === 'R' || key === 'F') { SP.toast(SP.t('jr.qAuto'), 'info'); return; }
+    var F = { r1: 'rk1', r2: 'rk2', e: 'exam' }[key], LB = { c: SP.t('jr.cur'), r1: SP.t('jr.rk1'), r2: SP.t('jr.rk2'), e: SP.t('jr.exam') }[key];
+    var title = (it.name || '—') + ' · ' + LB;
+    var save = function (fn) { var s2 = jState(), x = s2.items.filter(function (y) { return y.id === id; })[0]; if (!x) return; fn(x); jSave(s2); render(); return x; };
+    var m;
+    /* РК 1, РК 2, Экзамен (и Ср. тек., если введено средним) — одно число */
+    if (F || it.mode === 'avg') {
+      var fld = F || 'cur', val = it[fld];
+      var ok = function () {
+        var inp = SP.$('#jqIn', m.el), raw = inp.value.trim(), v = raw === '' ? null : num(raw);
+        if (raw !== '' && v == null) { inp.setAttribute('aria-invalid', 'true'); inp.focus(); return false; }
+        save(function (x) { x[fld] = v; });
+      };
+      m = SP.modal({ title: title, size: 'sm',
+        body: '<input class="input input-num jr-qin" id="jqIn" inputmode="decimal" placeholder="0–100" aria-label="' + esc(LB) + '" value="' + esc(val == null ? '' : val) + '"><p class="hint">' + esc(SP.t('jr.qEmpty')) + '</p>',
+        actions: [{ label: SP.t('jr.qClear'), icon: 'x', onClick: function () { save(function (x) { x[fld] = null; }); } }, { label: SP.t('common.save'), icon: 'check', kind: 'primary', onClick: ok }] });
+      var inp = SP.$('#jqIn', m.el);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (ok() !== false) m.close(); } });
+      setTimeout(function () { inp.focus(); inp.select(); }, 60);
+      return;
+    }
+    /* Ср. тек. по одной: список оценок, «×» — убрать, «+» — добавить */
+    var body = function () {
+      var x = jState().items.filter(function (y) { return y.id === id; })[0] || it, g = x.grades || [], c = jCalc(x).c;
+      return '<div class="jr-qavg">' + esc(SP.t('jr.cur')) + ': <b class="' + (c == null ? '' : 'text-' + tone(c)) + '">' + (c == null ? '—' : f1(c)) + '</b></div>' +
+        (g.length ? '<div class="marks">' + g.map(function (v, j) { return '<button type="button" class="mark ' + tone(+v) + '" data-qdel="' + j + '" aria-label="' + esc(SP.t('grades.delMark', { v: v })) + '">' + esc(v) + SP.icon('x', 'ic-sm') + '</button>'; }).join('') + '</div>'
+          : '<p class="small muted">' + esc(SP.t('jr.qNoMarks')) + '</p>') +
+        '<div class="row row-nowrap"><input class="input" id="jqIn" inputmode="decimal" placeholder="' + esc(SP.t('grades.newMark')) + '" aria-label="' + esc(SP.t('grades.newMark')) + '">' +
+        '<button type="button" class="btn btn-primary btn-icon" data-qadd aria-label="' + esc(SP.t('grades.addMark')) + '">' + SP.icon('plus') + '</button></div>';
+    };
+    m = SP.modal({ title: title, size: 'sm', body: body(), actions: [{ label: SP.t('common.done'), kind: 'primary', icon: 'check' }] });
+    var redraw = function () { m.body.innerHTML = body(); var i = SP.$('#jqIn', m.el); if (i) i.focus(); };
+    var add = function () {
+      var i = SP.$('#jqIn', m.el), v = num(i.value); if (v == null) { i.setAttribute('aria-invalid', 'true'); i.focus(); return; }
+      save(function (x) { (x.grades = x.grades || []).push(v); }); redraw();
+    };
+    m.body.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-qadd],[data-qdel]'); if (!b) return;
+      if (b.hasAttribute('data-qadd')) return add();
+      var j = +b.getAttribute('data-qdel'); save(function (x) { x.grades.splice(j, 1); }); redraw();
+    });
+    m.body.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'jqIn') { e.preventDefault(); add(); } });
+    setTimeout(function () { var i = SP.$('#jqIn', m.el); if (i) i.focus(); }, 60);
   }
 
   SP.grades = { ringCls: ringCls, RING: RING };
@@ -767,14 +813,15 @@
   (function firstRun() {
     var tries = 0;
     var tick = function () {
-      if (SP.store.get(SETUP_SEEN, false) || tries++ > 600) return;
+      /* гостям (группа «Гости») мастер не показываем — у них короткое приветствие */
+      if (SP.store.get(SETUP_SEEN, false) || tries++ > 600 || window.SP_GUEST) return;
       var ready = SP.auth && SP.auth.user && SP.auth.user() && !document.body.classList.contains('auth-open') && !SP.$('.modal-backdrop, [role="dialog"]');
       /* показали — больше сами не показываем (закрыли крестиком = «пропустить») */
       if (ready) setTimeout(function () { if (!SP.store.get(SETUP_SEEN, false)) { SP.store.set(SETUP_SEEN, true); setupWizard(); } }, 600); else setTimeout(tick, 1000);
     };
     setTimeout(tick, 1500);
   })();
-  SP.pl.setup = setupWizard; SP.pl.kind = deviceKind;
+  SP.pl.setup = setupWizard; SP.pl.kind = deviceKind; SP.pl.saveCreds = saveAppCreds;
 
   /* ---------- «Как часто обновлять?» — один раз, сразу после первого удачного обновления из мастера ----------
      Только там, где сайт умеет обновлять сам: ПК с Windows и Android-приложение

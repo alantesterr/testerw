@@ -208,7 +208,7 @@
   var touring = false, tourTimer = null;
   function maybeTour(id, force) {
     var done = SP.store.get(TOUR_KEY, {}) || {};
-    if (touring || (!force && (done[id] || !newsChecked)) || !TOURS[id]) return;
+    if (touring || (!force && (done[id] || !newsChecked || window.SP_GUEST)) || !TOURS[id]) return;
     if (document.querySelector('.modal-backdrop') && !force) return;
     clearTimeout(tourTimer);
     tourTimer = setTimeout(function () { if (route() === id && !document.querySelector('.modal-backdrop')) tour(id); }, 800);
@@ -247,7 +247,7 @@
   }
 
   /* ---------- Горячие клавиши (компьютер) ---------- */
-  var ROUTES = ['schedule', 'subjects', 'homework', 'tester', 'grades'];
+  var ROUTES = ['schedule', 'subjects', 'grades', 'tester'];
   function typing(t) { return t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable); }
   function keysHelp() {
     var c = SP.GUIDE.chapters.filter(function (x) { return x[1] === 'keyboard'; })[0];
@@ -255,7 +255,7 @@
   }
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey) return;
-    if (e.altKey && /^[1-5]$/.test(e.key)) { e.preventDefault(); SP.navigate(ROUTES[+e.key - 1]); return; }
+    if (e.altKey && /^[1-4]$/.test(e.key)) { e.preventDefault(); SP.navigate(ROUTES[+e.key - 1]); return; }
     if (e.altKey || typing(e.target) || document.querySelector('.modal-backdrop, .ui2-tour')) return;
     if (e.key === 'Escape' && schOpen) { var vb = document.querySelector('.ui2-viewbtn'); if (vb) vb.click(); return; }
     if (e.key === '/') {

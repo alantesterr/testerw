@@ -110,7 +110,15 @@
     var d = SP.hub.data(), td = weekOff === 0 ? todayIdx() : -1;
     if (dayIdx === null) dayIdx = td >= 0 ? td : 0;
     var srcBadge = d.source ? '<span class="badge">' + SP.icon(d.source === 'course' ? 'users' : 'user') + esc(SP.t('schedule.src.' + d.source)) + '</span>' + (d.source === 'course' && d.baseVersion ? '<span class="subtle xsmall">' + esc(SP.t('schedule.version', { v: d.baseVersion })) + '</span>' : '') : '';
-    var html = SP.pageHead({ title: SP.t('nav.schedule'), sub: '<span class="row">' + srcBadge + '</span>', actions: sourceSwitch() + ttRunBtn() });
+    var editBtn = '<button type="button" class="btn" id="schEdit">' + SP.icon('square-pen') + '<span>' + esc(SP.t('se.edit')) + '</span></button>';
+    /* правка расписания (js/features/sched-edit.js) — вместо обычного вида */
+    if (SP.schedEdit && SP.schedEdit.on) {
+      root.innerHTML = '<div class="page wide sch-page se-page">' + SP.pageHead({ title: SP.t('nav.schedule') }) + SP.schedEdit.html() + '</div>';
+      document.documentElement.classList.remove('shk-full');
+      SP.schedEdit.wire(root, render);
+      return;
+    }
+    var html = SP.pageHead({ title: SP.t('nav.schedule'), sub: '<span class="row">' + srcBadge + '</span>', actions: sourceSwitch() + ttRunBtn() + (d.schedule.length ? editBtn : '') });
     html += modeSwitch() + calLine();
     var upd = SP.hub.pendingUpdate();
     if (upd && !updDismissed) {
@@ -333,8 +341,9 @@
 
   function emptyState() {
     return '<section class="card"><div class="empty">' + SP.icon('calendar-days', 'ic-xl') +
-      '<h3>' + esc(SP.t('schedule.emptyTitle')) + '</h3><p>' + esc(SP.t('schedule.emptyGuest')) + '</p>' +
-      '<div class="btn-group"><button type="button" class="btn btn-primary" id="emUpload">' + SP.icon('upload') + '<span>' + esc(SP.t('schedule.upload')) + '</span></button>' +
+      '<h3>' + esc(SP.t('schedule.emptyTitle')) + '</h3><p>' + esc(SP.t(window.SP_GUEST ? 'se.emptyGuest' : 'schedule.emptyGuest')) + '</p>' +
+      '<div class="btn-group"><button type="button" class="btn btn-primary" id="emFill">' + SP.icon('square-pen') + '<span>' + esc(SP.t('se.fill')) + '</span></button>' +
+      '<button type="button" class="btn" id="emUpload">' + SP.icon('upload') + '<span>' + esc(SP.t('schedule.upload')) + '</span></button>' +
       '<button type="button" class="btn btn-ghost" id="emHelp">' + SP.icon('circle-help') + '<span>' + esc(SP.t('schedule.howTo')) + '</span></button></div></div></section>';
   }
 
@@ -416,6 +425,7 @@
     var ug = q('#updGo'); if (ug) ug.onclick = function () { SP.hub.acceptUpdate(); };
     var ul = q('#updLater'); if (ul) ul.onclick = function () { updDismissed = true; render(); };
     var eu = q('#emUpload'); if (eu) eu.onclick = SP.schedule.upload;
+    ['#emFill', '#schEdit'].forEach(function (id) { var b = q(id); if (b) b.onclick = function () { SP.schedEdit.start(render); }; });
     var tr = q('#ttRun'); if (tr) tr.onclick = function () { SP.pl.run('tt'); };
     var sr = q('#shkRun'); if (sr) sr.onclick = function () { SP.pl.run('tt'); };
     var eh = q('#emHelp'); if (eh) eh.onclick = SP.schedule.help;

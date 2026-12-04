@@ -249,10 +249,11 @@
   function refreshBase(manual) {
     return fetchBase().then(function (r) {
       if (!r) { if (manual) SP.toast(SP.t('hub.courseFail'), 'danger'); return false; }
-      var changed = baseChanged(r);
+      var changed = baseChanged(r), first = !base;
       if (!changed && !manual) return false;
       base = r; SP.store.set(baseKey(), base); applyLayers();
-      if (manual || changed) SP.toast(changed ? SP.t('hub.courseUpdated', { v: r.version || '—' }) : SP.t('hub.courseActual'), 'success');
+      /* первая загрузка (новая группа) — без всплывающей надписи */
+      if (manual || (changed && !first)) SP.toast(changed ? SP.t('hub.courseUpdated', { v: r.version || '—' }) : SP.t('hub.courseActual'), 'success');
       return changed;
     });
   }

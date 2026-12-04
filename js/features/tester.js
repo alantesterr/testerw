@@ -236,6 +236,20 @@
     ST.fill(m.el);
   }
   function stop() { if (running) running.destroy(); running = null; render(); }
+  /* Гостям (группа «Гости») готовый тест курса загружается сам — один раз, когда список пуст */
+  var guestBusy = false;
+  function guestAuto() {
+    if (!window.SP_GUEST || guestBusy || SP.bank.state().files.length || SP.store.get('sp-guest-tests', false) || !SP.subjectTests) return;
+    var want = [];
+    SP.subjectTests.list().forEach(function (s) { s.tests.forEach(function (x) { if (x.f && x.f.base) want.push([s.id, x.i]); }); });
+    if (!want.length) return;
+    guestBusy = true;
+    Promise.all(want.slice(0, SP.bank.MAX).map(function (p) { return SP.subjectTests.file(p[0], p[1]).catch(function () { return null; }); })).then(function (files) {
+      var ok = files.filter(Boolean); if (!ok.length) { guestBusy = false; return; }
+      return SP.bank.ingest(ok).then(function () { SP.store.set('sp-guest-tests', true); guestBusy = false; render(); });
+    }).catch(function () { guestBusy = false; });
+  }
+  SP.on('hub', function () { if (root && SP.views.current() === 'tester') guestAuto(); });
 
   SP.tester = {
     /* для Ленты: та же папка ошибок по файлам */
@@ -271,7 +285,7 @@
   SP.views.register('tester', {
     titleKey: 'nav.tester',
     mount: function (el) { root = el; render(); },
-    show: function () { SP.hub.checkUpdate(); render(); },
+    show: function () { SP.hub.checkUpdate(); render(); guestAuto(); },
     refresh: function () { if (!running) render(); }
   });
   SP.on('bank', function () { if (root && SP.views.current() === 'tester') render(); });

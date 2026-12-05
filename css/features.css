@@ -1840,3 +1840,7 @@ html.hw-badge [data-route="homework"]::after { content: var(--hw-n); position: a
 .ds-wbar { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-3); }
 .ds-wbar select { max-width: 22rem; }
 @media (max-width: 720px) { .ds-ex { grid-template-columns: 1fr 1fr; } .ds-ex select[data-xk="subjectId"] { grid-column: 1 / -1; } .ds-ev { grid-template-columns: 1fr 1fr; } .ds-ev b { grid-column: 1 / -1; } .ds-ev span { display: none; } }
+
+/* Праздники: Разработчик → Расписание и шапка дня в Timetable */
+.ds-hol { display: grid; grid-template-columns: 9.5rem 1fr auto; gap: var(--sp-2); align-items: center; }
+.tt-hol { color: #c2410c; font-weight: 600; font-size: .85em; }

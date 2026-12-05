@@ -90,6 +90,7 @@
   var ABBR_RE = /^(.*?)[\s ]+(СПЗ|СРОП|СРО|ЛЗ|ЛР|ПЗ|Л|П|С)$/u;
   function kindAbbr(k) {
     k = String(k || '').trim(); var x = k.toLowerCase(); if (!x) return '';
+    if (/практ|pract/.test(x) && /семин|semin/.test(x)) return 'СПЗ';
     if (x.indexOf('лекц') === 0 || x.indexOf('дәріс') === 0 || x.indexOf('lect') === 0) return 'Л';
     if (x.indexOf('лаборат') === 0 || x.indexOf('зертхан') === 0 || x.indexOf('lab') === 0) return 'ЛЗ';
     if (x.indexOf('практ') === 0 || x.indexOf('pract') === 0) return 'П';
@@ -147,7 +148,8 @@
       /* правки отдельных недель, РК 1 / РК 2 / сессия, экзамены и консультации («Разработчик → Расписание») */
       weeks: sch.weeks && typeof sch.weeks === 'object' ? sch.weeks : {},
       events: Array.isArray(sch.events) ? sch.events : [],
-      exams: Array.isArray(sch.exams) ? sch.exams : []
+      exams: Array.isArray(sch.exams) ? sch.exams : [],
+      holidays: Array.isArray(sch.holidays) ? sch.holidays : []
     };
   }
   function fetchBase() {
@@ -468,7 +470,7 @@
     var ap = activePeriod(), cal = getCalendar();
     var m = mondayOf(mon), a = isoDay(m), b = isoDay(new Date(m.getTime() + 5 * 864e5)), out = { n: 0, total: 0, rk: [] };
     if (ap) { var w = SP.period.week(ap.p, mon); out.n = w.n || 0; out.total = w.total || ap.p.weeks; out.off = w.off || ''; out.name = w.name || ''; }
-    else if (!cal) { if (!(base && base.events && base.events.length)) return null; }
+    else if (!cal) { if (!(base && ((base.events && base.events.length) || (base.holidays && base.holidays.length)))) return null; }
     else {
       cal.semesters.forEach(function (s) {
         if (s.start > b || s.end < a) return;
@@ -479,7 +481,16 @@
     if (cal) (cal.events || []).forEach(function (e) { if (e.kind === 'rk' && e.from <= b && e.to >= a) out.rk.push(e); });
     /* РК и сессия, которые указал разработчик группы */
     if (base && base.events) base.events.forEach(function (e) { if (e.from <= b && (e.to || e.from) >= a && !out.rk.some(function (x) { return x.name === e.name; })) out.rk.push({ name: e.name, from: e.from, to: e.to || e.from }); });
+    out.hol = holidaysOf(a);
     return out;
+  }
+  /* праздники недели (разработчик группы): [{ day: 0..5, date, name }] — в этот день пар нет */
+  function holidaysOf(iso) {
+    if (!base || !base.holidays || !base.holidays.length) return [];
+    var m = new Date(iso + 'T12:00:00'), end = isoDay(new Date(m.getTime() + 5 * 864e5));
+    return base.holidays.filter(function (e) { return e && e.date >= iso && e.date <= end; }).map(function (e) {
+      return { day: Math.round((new Date(e.date + 'T12:00:00') - m) / 864e5), date: e.date, name: e.name || '' };
+    });
   }
   /* Занятия конкретной недели: как в Timetable, если она есть; вне семестра — пусто; иначе неделя-образец */
   var weekCache = {}, ttIdMap = new Map();
@@ -499,6 +510,9 @@
     /* разработчик поменял эту неделю — её пары вместо образца */
     var wl = data.source === 'course' && base && base.weeks && base.weeks[iso];
     var list = wl ? (weekCache['c' + iso] || (weekCache['c' + iso] = wl.map(function (l) { return Object.assign({}, l, { subjectId: courseMap.get(l.subjectId) || l.subjectId }); }))) : data.schedule;
+    /* праздник — в этот день пар нет (экзамены остаются) */
+    var hd = holidaysOf(iso).map(function (x) { return x.day; });
+    if (hd.length) list = list.filter(function (l) { return hd.indexOf(Number(l.day)) < 0; });
     return ex.length ? list.concat(ex) : list;
   }
   /* экзамены и консультации группы на этой неделе — как пары («ЭКЗ» / «Конс») в ближайшее время пары */
@@ -718,7 +732,7 @@
     base: function () { return base; },
     refreshBase: refreshBase, checkUpdate: checkUpdate, acceptUpdate: acceptUpdate, pendingUpdate: function () { return pendBase; },
     fetchSite: fetchSite, parseScheduleHtml: parseScheduleHtml, importTimetable: importTimetable, ttLink: ttLink,
-    setCalendar: function (c) { var ok = setCalendar(c); if (ok) SP.emit('hub'); return ok; }, calendar: getCalendar, weekInfo: weekInfo, weekSchedule: weekSchedule, activePeriod: activePeriod,
+    setCalendar: function (c) { var ok = setCalendar(c); if (ok) SP.emit('hub'); return ok; }, calendar: getCalendar, weekInfo: weekInfo, weekSchedule: weekSchedule, holidaysOf: function (d) { return holidaysOf(isoDay(mondayOf(d))); }, activePeriod: activePeriod,
     importFiles: importFiles, exportAll: exportAll, exportGithub: exportGithub,
     importShared: importShared, mateOf: mateOf, mergeAllShared: mergeAllShared,
     subjectNames: function () { var seen = {}; return data.subjects.map(function (x) { return cleanName(x.name); }).filter(function (n) { if (!n || seen[n]) return false; seen[n] = 1; return true; }); },

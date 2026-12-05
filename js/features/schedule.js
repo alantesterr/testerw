@@ -33,6 +33,7 @@
   /* занятия показываемой недели: как в Timetable (каждая неделя своя), вне семестра — пусто */
   function weekLessons() { return SP.hub.weekSchedule(monday(weekOff)); }
   function lessonsAt(day, slotId) { return weekLessons().filter(function (l) { return Number(l.day) === day && String(l.slotId) === String(slotId); }); }
+  function holOn(mon, day) { return SP.hub.holidaysOf ? SP.hub.holidaysOf(mon).filter(function (x) { return x.day === day; })[0] : null; }
   function dayHas(day) { return weekLessons().some(function (l) { return Number(l.day) === day; }); }
   /* «8-я неделя из 15 · Рубежный контроль 1 (26.10–01.11)» — по учебному периоду (period.js) или календарю Platonus;
      неделя без учёбы — «Каникулы» или «Учёбы нет — вне учебного периода» (пар на ней нет) */
@@ -42,11 +43,12 @@
     if (w.off && w.off !== 'break' && weekLessons().length) return '<div class="sch-cal small subtle">' + SP.icon('graduation-cap', 'ic-sm') + '<span><b>' + esc(SP.t('schedule.session')) + '</b></span></div>';
     if (w.off) return '<div class="sch-cal sch-off small">' + SP.icon(w.off === 'break' ? 'sun' : 'moon', 'ic-sm') + '<span><b>' + esc(w.off === 'break' ? (w.name ? SP.t('schedule.breakN', { name: w.name }) : SP.t('schedule.break')) : SP.t('schedule.offPeriod')) + '</b>' +
       (w.off === 'before' ? ' · ' + esc(SP.t('schedule.offBefore')) : '') + '</span></div>';
-    if (!w.n && !w.rk.length) return '';
+    if (!w.n && !w.rk.length && !(w.hol && w.hol.length)) return '';
     var dm = function (s) { return s.slice(8, 10) + '.' + s.slice(5, 7); };
     var parts = [];
     if (w.n) parts.push(SP.t(w.total ? 'schedule.weekOf2' : 'schedule.weekN', { n: w.n, t: w.total }));
     w.rk.forEach(function (e) { parts.push('<b>' + esc(e.name) + '</b> (' + dm(e.from) + '–' + dm(e.to) + ')'); });
+    (w.hol || []).forEach(function (e) { parts.push(SP.icon('sun', 'ic-sm') + '<b>' + esc(e.name || SP.t('schedule.holiday')) + '</b> (' + dm(e.date) + ', ' + esc(SP.t('schedule.holidayOff')) + ')'); });
     return '<div class="sch-cal small subtle">' + SP.icon('calendar-days', 'ic-sm') + '<span>' + parts.map(function (p, i) { return i || !w.n ? p : esc(p); }).join(' · ') + '</span></div>';
   }
 
@@ -54,6 +56,7 @@
   var ABBR_RE = /^(.*?)[\s ]+(СПЗ|СРОП|СРО|ЛЗ|ЛР|ПЗ|Л|П|С)$/u;
   function abbrFromKind(k) {
     var x = String(k || '').toLowerCase().trim(); if (!x) return '';
+    if (/практ|pract/.test(x) && /семин|semin/.test(x)) return 'СПЗ';
     if (/^лаборат|^зертхан|^lab/.test(x)) return 'ЛЗ';
     if (/^лекц|^дәріс|^lect/.test(x)) return 'Л';
     if (/^семин|^semin/.test(x)) return 'С';
@@ -156,7 +159,7 @@
       '<label>' + esc(SP.t('schedule.blockH')) + ' <input type="range" id="ttH" min="40" max="200" step="1" value="' + (ui.tth || 88) + '"><span id="ttHv">' + (ui.tth || 88) + 'px</span></label>' +
       '<button type="button" class="tt-btn" id="ttReset">' + esc(SP.t('schedule.reset')) + '</button></div>' +
       '<div class="tt-scroll"><div class="tt-zoom" style="zoom:' + (ttZ() / 100) + ';' + ttVars() + '"><table class="tt-table' + (ui.ttw ? ' tt-fixed' : '') + '"><tbody><tr><td class="tt-corner"></td>';
-    for (var i = 0; i < 6; i++) h += '<td class="tt-head' + (i === td ? ' tt-today' : '') + '"><b>' + esc(SP.t(DAY_KEYS[i])) + '</b><br>' + fmtDM(addDays(mon, i)) + '</td>';
+    for (var i = 0; i < 6; i++) { var hl = holOn(mon, i); h += '<td class="tt-head' + (i === td ? ' tt-today' : '') + '"><b>' + esc(SP.t(DAY_KEYS[i])) + '</b><br>' + fmtDM(addDays(mon, i)) + (hl ? '<br><span class="tt-hol">' + esc(hl.name || SP.t('schedule.holiday')) + '</span>' : '') + '</td>'; }
     h += '</tr>';
     slots.forEach(function (s) {
       h += '<tr><td class="tt-time">' + esc(String(s.start).slice(0, 5)) + '<br>' + esc(String(s.end).slice(0, 5)) + '</td>';
@@ -231,13 +234,13 @@
   function ttRunBtn() {
     return SP.pl && SP.pl.visible() ? '<button type="button" class="btn btn-sm" id="ttRun">' + SP.icon('refresh-cw') + '<span>' + esc(SP.t('schedule.ttRun')) + '</span></button>' : '';
   }
-  /* Timetable: «Актовый зал (302)» → «302», «223 (спортзал)» → «223», «Главный корпус» → «Главка» */
+  /* Timetable: «Актовый зал (302)» → «302», «223 (спортзал)» → «223»; корпус пишется полностью («Главный корпус») */
   function ttRoom(r) {
     r = String(r || ''); var m = r.match(/\((\d[\w\-\/]*)\)/);
     if (m && !/^\d/.test(r)) return m[1];
     return /^\d/.test(r) ? r.replace(/\s*\([^)]*\)/g, '').trim() : r;
   }
-  function ttBld(b) { return /^главный корпус$/i.test(String(b).trim()) ? 'Главка' : b; }
+  function ttBld(b) { return String(b || '').trim(); }
   function ttVars() { return (ui.ttw ? '--tt-cw:' + ui.ttw + 'px;' : '') + '--tt-ch:' + (ui.tth || 88) + 'px'; }
   function applyTtVars() {
     var zw = SP.$('.tt-zoom', root), t = SP.$('.tt-table', root); if (!zw) return;
@@ -335,7 +338,8 @@
       else if (i > first && i < last) h += '<span class="shk-gap">' + esc(SP.t('schedule.gap', { m: toMin(s.end) - toMin(s.start) })) + '</span>';
       h += '</div></li>';
     });
-    if (first < 0) h += '<li class="shk-free">' + esc(SP.t('schedule.freeDay')) + '</li>';
+    var hol = holOn(mon, dayIdx);
+    if (first < 0) h += '<li class="shk-free">' + esc(hol ? (hol.name ? SP.t('schedule.holidayN', { name: hol.name }) : SP.t('schedule.holiday')) : SP.t('schedule.freeDay')) + '</li>';
     return h + '</ol>';
   }
 

@@ -26,8 +26,19 @@
       breaks: (p.breaks || []).filter(function (b) { return b && /^\d{4}-\d{2}-\d{2}$/.test(b.from || '') && /^\d{4}-\d{2}-\d{2}$/.test(b.to || '') && b.from <= b.to; })
         .map(function (b) { return { from: b.from, to: b.to, name: String(b.name || '').trim() }; }) };
   }
-  /* неделя — каникулы, если каникулы захватывают её среду */
-  function breakOf(p, mon) { var w = iso(plus(mon, 2)); return (p.breaks || []).filter(function (b) { return b.from <= w && b.to >= w; })[0] || null; }
+  /* неделя — каникулы, если каникулы занимают её целиком (пн–пт); короткие (1–4 дня) — только эти дни без пар (daysOff) */
+  function breakOf(p, mon) { var a = iso(mon), f = iso(plus(mon, 4)); return (p.breaks || []).filter(function (b) { return b.from <= a && b.to >= f; })[0] || null; }
+  /* дни недели (0 = пн … 5 = сб), которые попали в короткие каникулы: [{ day, date, name }] */
+  function daysOff(p, date) {
+    if (!valid(p)) return [];
+    var m = monday(date), out = [];
+    if (breakOf(p, m)) return out;
+    for (var d = 0; d < 6; d++) {
+      var s = iso(plus(m, d)), b = (p.breaks || []).filter(function (x) { return x.from <= s && x.to >= s; })[0];
+      if (b) out.push({ day: d, date: s, name: b.name || '' });
+    }
+    return out;
+  }
   /* что за неделя: { n, total } — учебная №n; { off: 'before' | 'after' | 'break', name } — учёбы нет */
   function week(p, date) {
     if (!valid(p)) return null;
@@ -102,5 +113,5 @@
     return m;
   }
 
-  SP.period = { valid: valid, clean: clean, week: week, end: end, label: label, own: own, setOwn: setOwn, dialog: dialog };
+  SP.period = { valid: valid, clean: clean, week: week, daysOff: daysOff, end: end, label: label, own: own, setOwn: setOwn, dialog: dialog };
 })();

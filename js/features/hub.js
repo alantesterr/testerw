@@ -482,6 +482,8 @@
     /* РК и сессия, которые указал разработчик группы */
     if (base && base.events) base.events.forEach(function (e) { if (e.from <= b && (e.to || e.from) >= a && !out.rk.some(function (x) { return x.name === e.name; })) out.rk.push({ name: e.name, from: e.from, to: e.to || e.from }); });
     out.hol = holidaysOf(a);
+    /* короткие каникулы из учебного периода (1–4 дня) — тоже как праздник */
+    if (ap && SP.period.daysOff) SP.period.daysOff(ap.p, m).forEach(function (x) { if (!out.hol.some(function (y) { return y.day === x.day; })) out.hol.push(x); });
     return out;
   }
   /* праздники недели (разработчик группы): [{ day: 0..5, date, name }] — в этот день пар нет */
@@ -511,7 +513,8 @@
     var wl = data.source === 'course' && base && base.weeks && base.weeks[iso];
     var list = wl ? (weekCache['c' + iso] || (weekCache['c' + iso] = wl.map(function (l) { return Object.assign({}, l, { subjectId: courseMap.get(l.subjectId) || l.subjectId }); }))) : data.schedule;
     /* праздник — в этот день пар нет (экзамены остаются) */
-    var hd = holidaysOf(iso).map(function (x) { return x.day; });
+    var hd = holidaysOf(iso).map(function (x) { return x.day; }), ap = activePeriod();
+    if (ap && SP.period.daysOff) SP.period.daysOff(ap.p, new Date(iso + 'T12:00:00')).forEach(function (x) { hd.push(x.day); });
     if (hd.length) list = list.filter(function (l) { return hd.indexOf(Number(l.day)) < 0; });
     return ex.length ? list.concat(ex) : list;
   }
@@ -732,7 +735,7 @@
     base: function () { return base; },
     refreshBase: refreshBase, checkUpdate: checkUpdate, acceptUpdate: acceptUpdate, pendingUpdate: function () { return pendBase; },
     fetchSite: fetchSite, parseScheduleHtml: parseScheduleHtml, importTimetable: importTimetable, ttLink: ttLink,
-    setCalendar: function (c) { var ok = setCalendar(c); if (ok) SP.emit('hub'); return ok; }, calendar: getCalendar, weekInfo: weekInfo, weekSchedule: weekSchedule, holidaysOf: function (d) { return holidaysOf(isoDay(mondayOf(d))); }, activePeriod: activePeriod,
+    setCalendar: function (c) { var ok = setCalendar(c); if (ok) SP.emit('hub'); return ok; }, calendar: getCalendar, weekInfo: weekInfo, weekSchedule: weekSchedule, holidaysOf: function (d) { var w = weekInfo(d); return (w && w.hol) || holidaysOf(isoDay(mondayOf(d))); }, activePeriod: activePeriod,
     importFiles: importFiles, exportAll: exportAll, exportGithub: exportGithub,
     importShared: importShared, mateOf: mateOf, mergeAllShared: mergeAllShared,
     subjectNames: function () { var seen = {}; return data.subjects.map(function (x) { return cleanName(x.name); }).filter(function (n) { if (!n || seen[n]) return false; seen[n] = 1; return true; }); },

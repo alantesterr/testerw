@@ -23,6 +23,10 @@
     if (old && old.login) state = { mode: 'local', user: { name: old.name || old.login, group: old.group || '', nameSet: !!old.name } };
   }
 
+  /* 06.12.2026: один раз выходим у всех; дальше вход в группу (кроме «Гостя») — через экран «Ошибка 406» с паролем администрации */
+  if (state && !state.out && !SP.store.get('sp-out406', 0)) { state.out = true; SP.store.set(KEY, state); }
+  SP.store.set('sp-out406', 1);
+
   function save() { SP.store.set(KEY, state); SP.emit('auth', state); }
   function applyGroup() {
     var g = SP.groups.resolve(state && state.user && state.user.group);
@@ -141,6 +145,8 @@
         e.preventDefault();
         var gi = SP.$('#suGroup', root), group = SP.group.format(gi.value);
         if (group && !SP.group.valid(group)) { SP.$('#suGroupErr', root).textContent = SP.t('group.invalid'); gi.setAttribute('aria-invalid', 'true'); gi.focus(); return; }
+        var gr = SP.groups.resolve(group), fm = this;
+        if (!(gr && gr.guest) && window.Gate406 && !Gate406.ok()) { Gate406.ask(function () { fm.onsubmit(e); }); return; }
         state = { mode: 'local', user: { group: group } };
         /* логин и пароль Platonus — по желанию, только на этом устройстве (для автообновления оценок) */
         var lg = SP.$('#suLogin', root).value.trim(), pw = SP.$('#suPw', root).value;

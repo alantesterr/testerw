@@ -1,0 +1,216 @@
+<question> In Object-oriented programming, a set of data and methods to manipulate the data is:
+<tr>В ООП набор данных и методов для работы с этими данными — это:</tr>
+<variantright> Class <tr>Класс</tr>
+<variant> Property <tr>Свойство</tr>
+<variant> Form <tr>Форма</tr>
+<variant> Type <tr>Тип</tr>
+<variant> Event <tr>Событие</tr>
+<explain>Почему верно: класс — «коробка», где вместе лежат данные (поля) и методы, которые с ними работают.
+Ловушки: свойство — одна характеристика; форма — окно; тип — более общее понятие; событие — сигнал.
+По лекции: тема 7, раздел «Что такое класс?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> A principle of OOP, a mechanism that links together the code and the data it manipulates:
+<tr>Принцип ООП, механизм, который связывает вместе код и данные, с которыми он работает:</tr>
+<variantright> encapsulation <tr>инкапсуляция</tr>
+<variant> polymorphism <tr>полиморфизм</tr>
+<variant> inheritance <tr>наследование</tr>
+<variant> abstraction <tr>абстракция</tr>
+<variant> type <tr>тип</tr>
+<explain>Почему верно: инкапсуляция = «положить в капсулу»: код и данные, с которыми он работает, связаны в одном классе.
+Ловушки: полиморфизм — одно имя для разных действий; наследование — взять у родителя; абстракция — оставить только важное.
+По лекции: тема 7, раздел «Что такое инкапсуляция?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> In OOP, an instance of a class in a memory is:
+<tr>В ООП экземпляр класса в памяти — это:</tr>
+<variantright> object <tr>объект</tr>
+<variant> class <tr>класс</tr>
+<variant> type <tr>тип</tr>
+<variant> property <tr>свойство</tr>
+<variant> event <tr>событие</tr>
+<explain>Почему верно: класс — чертёж, объект — дом, построенный по чертежу в памяти. Экземпляр класса = объект.
+Ловушки: класс — описание, а не экземпляр; тип, свойство, событие — другие понятия.
+По лекции: тема 7, раздел «Что такое объект?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> A principle of OOP, a mechanism by which one object (of a derived class) acquires the properties of another object (parent, base class):
+<tr>Принцип ООП, механизм, с помощью которого один объект (производного класса) получает свойства другого объекта (родительского, базового класса):</tr>
+<variantright> inheritance <tr>наследование</tr>
+<variant> polymorphism <tr>полиморфизм</tr>
+<variant> encapsulation <tr>инкапсуляция</tr>
+<variant> abstraction <tr>абстракция</tr>
+<variant> pseudocode <tr>псевдокод</tr>
+<explain>Почему верно: наследование — потомок получает поля и методы родителя, как ребёнок наследует черты родителей.
+Ловушки: полиморфизм, инкапсуляция, абстракция — другие принципы; псевдокод — запись алгоритма.
+По лекции: тема 7, раздел «Что такое наследование?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> A special function of a class that specifies operations on objects data (specifies its behavior):
+<tr>Специальная функция класса, которая задаёт операции над данными объекта (задаёт его поведение):</tr>
+<variantright> method <tr>метод</tr>
+<variant> show()
+<variant> procedure <tr>процедура</tr>
+<variant> property <tr>свойство</tr>
+<variant> event <tr>событие</tr>
+<explain>Почему верно: метод — функция внутри класса, она задаёт поведение объекта (что он умеет делать с данными).
+Ловушки: show() — пример одного метода, а не определение; свойство — характеристика; событие — сигнал.
+По лекции: тема 7, раздел «Основные понятия ООП?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> A principle of OOP, a special mechanism that protects data from arbitrary access of other external codes:
+<tr>Принцип ООП, специальный механизм, который защищает данные от произвольного доступа из внешнего кода:</tr>
+<variantright> encapsulation <tr>инкапсуляция</tr>
+<variant> polymorphism <tr>полиморфизм</tr>
+<variant> abstraction <tr>абстракция</tr>
+<variant> inheritance <tr>наследование</tr>
+<variant> class <tr>класс</tr>
+<explain>Почему верно: инкапсуляция прячет данные (private), чтобы внешний код не мог менять их как попало.
+Ловушки: полиморфизм, абстракция, наследование данные не защищают.
+По лекции: тема 7, раздел «Что такое инкапсуляция?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> In OOP, a variable of some type that characterizes internal status of an object:
+<tr>В ООП переменная некоторого типа, которая характеризует внутреннее состояние объекта:</tr>
+<variantright> property <tr>свойство</tr>
+<variant> event <tr>событие</tr>
+<variant> method <tr>метод</tr>
+<variant> polymorphism <tr>полиморфизм</tr>
+<variant> inheritance <tr>наследование</tr>
+<explain>Почему верно: свойство — переменная объекта, которая описывает его состояние: Caption, Width, Color.
+Ловушки: событие — сигнал; метод — действие; полиморфизм и наследование — принципы.
+По лекции: тема 7, раздел «Что такое объект?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> A principle of OOP, a mechanism that allows to use the same interface for a common class of actions:
+<tr>Принцип ООП, механизм, который позволяет использовать один и тот же интерфейс для общего класса действий:</tr>
+<variantright> polymorphism <tr>полиморфизм</tr>
+<variant> abstraction <tr>абстракция</tr>
+<variant> inheritance <tr>наследование</tr>
+<variant> class <tr>класс</tr>
+<variant> object <tr>объект</tr>
+<explain>Почему верно: полиморфизм = «много форм»: одно имя (интерфейс) — разное поведение у разных классов.
+Ловушки: абстракция — модель, наследование — получение от родителя.
+По лекции: тема 7, раздел «Что такое полиморфизм?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> OOP: a message from the operating system to an application that if occurs when some external actions are made:
+<tr>ООП: сообщение от операционной системы приложению, которое возникает при каких-то внешних действиях:</tr>
+<variantright> Event <tr>Событие</tr>
+<variant> Event handler <tr>Обработчик события</tr>
+<variant> Property <tr>Свойство</tr>
+<variant> Method <tr>Метод</tr>
+<variant> Class <tr>Класс</tr>
+<explain>Почему верно: событие — сообщение «что-то случилось» (клик, нажатие клавиши), которое ОС передаёт программе.
+Ловушки: обработчик события — твоя функция, которая на событие отвечает; свойство и метод — другое.
+По лекции: тема 7, раздел «Основные понятия ООП?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> In polymorphism principle: selecting of needed method (for specific object) is performed by …
+<tr>В принципе полиморфизма выбор нужного метода (для конкретного объекта) выполняет …</tr>
+<nt>Для виртуальных методов (настоящий полиморфизм) нужный метод выбирается во время работы программы — по реальному типу объекта, а не компилятором. Компилятор выбирает только перегруженные функции.</nt>
+<variantright> compiler <tr>компилятор</tr>
+<variant> operating system <tr>операционная система</tr>
+<variant> programmer <tr>программист</tr>
+<variant> user <tr>пользователь</tr>
+<variant> main form <tr>главная форма</tr>
+<explain>Почему верно (по ключу): нужный метод для объекта выбирает компилятор.
+Ловушки: ОС, программист, пользователь и главная форма этим не занимаются.
+По лекции: тема 7, раздел «Что такое полиморфизм?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> In Object-oriented programming: the definitions for the data format and available functions for a given type:
+<tr>В ООП: описание формата данных и доступных функций для данного типа:</tr>
+<variantright> class <tr>класс</tr>
+<variant> object <tr>объект</tr>
+<variant> component <tr>компонент</tr>
+<variant> event <tr>событие</tr>
+<variant> procedure <tr>процедура</tr>
+<explain>Почему верно: класс описывает, какие данные хранит тип и какие функции у него есть.
+Ловушки: объект — уже конкретный экземпляр; компонент — готовый класс VCL; событие — сигнал.
+По лекции: тема 7, раздел «Что такое класс?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> The instances of classes or a variable of the data type defined by the class:
+<tr>Экземпляры классов, или переменные типа данных, заданного классом:</tr>
+<variantright> objects <tr>объекты</tr>
+<variant> types <tr>типы</tr>
+<variant> classes <tr>классы</tr>
+<variant> procedures <tr>процедуры</tr>
+<variant> methods <tr>методы</tr>
+<explain>Почему верно: переменные типа-класса — объекты: TButton *b; — b указывает на объект класса TButton.
+Ловушки: классы и типы — описания; процедуры и методы — функции.
+По лекции: тема 7, раздел «Что такое объект?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> In object-oriented programming: a function associated with a class
+<tr>В ООП: функция, связанная с классом</tr>
+<variantright> method <tr>метод</tr>
+<variant> object <tr>объект</tr>
+<variant> data type <tr>тип данных</tr>
+<variant> event <tr>событие</tr>
+<variant> component <tr>компонент</tr>
+<explain>Почему верно: функция, принадлежащая классу, — метод (Show(), Close()).
+Ловушки: объект — экземпляр; тип данных — описание; событие — сигнал.
+По лекции: тема 7, раздел «Основные понятия ООП?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> An action that an object is able to perform is…
+<tr>Действие, которое объект умеет выполнять, — это…</tr>
+<variantright> method <tr>метод</tr>
+<variant> event <tr>событие</tr>
+<variant> property <tr>свойство</tr>
+<variant> object inspector <tr>инспектор объектов</tr>
+<variant> unit <tr>модуль</tr>
+<explain>Почему верно: действие, которое объект умеет выполнять, — метод.
+Ловушки: событие — то, что с объектом происходит; свойство — его характеристика; инспектор объектов — окно IDE.
+По лекции: тема 7, раздел «Основные понятия ООП?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> Major principle of OOP which means that the internal representation of an object is generally hidden from view outside of the object’s definition
+<tr>Главный принцип ООП, который означает, что внутреннее устройство объекта обычно скрыто от взгляда снаружи описания объекта</tr>
+<variantright> Encapsulation <tr>Инкапсуляция</tr>
+<variant> Abstraction <tr>Абстракция</tr>
+<variant> Inheritance <tr>Наследование</tr>
+<variant> Polymorphism <tr>Полиморфизм</tr>
+<variant> Data type <tr>Тип данных</tr>
+<explain>Почему верно: «внутреннее устройство скрыто снаружи» — это инкапсуляция. Снаружи видно только то, что нужно (public).
+Ловушки: абстракция выбирает важное, но не прячет; наследование и полиморфизм — про другое.
+По лекции: тема 7, раздел «Что такое инкапсуляция?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> Major principle of an OOP that denotes a model, a view, or some other focused representation for an actual item -
+<tr>Главный принцип ООП, который обозначает модель, представление или другое упрощённое отображение реального предмета —</tr>
+<variantright> Abstraction <tr>Абстракция</tr>
+<variant> Inheritance <tr>Наследование</tr>
+<variant> Polymorphism <tr>Полиморфизм</tr>
+<variant> Encapsulation <tr>Инкапсуляция</tr>
+<variant> Method <tr>Метод</tr>
+<explain>Почему верно: абстракция — упрощённая модель предмета, где оставлено только важное (у машины в программе — «скорость», без каждого винтика).
+Ловушки: инкапсуляция прячет детали, наследование и полиморфизм — о другом.
+По лекции: тема 7, раздел «Что такое абстракция?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> Major principle of an OOP that allows using attributes and behavior from pre-existing classes
+<tr>Главный принцип ООП, который позволяет использовать атрибуты и поведение уже существующих классов</tr>
+<variantright> Inheritance <tr>Наследование</tr>
+<variant> Abstraction <tr>Абстракция</tr>
+<variant> Polymorphism <tr>Полиморфизм</tr>
+<variant> Encapsulation <tr>Инкапсуляция</tr>
+<variant> Method <tr>Метод</tr>
+<explain>Почему верно: использовать свойства и поведение уже существующих классов — наследование (class TMyForm : public TForm).
+Ловушки: абстракция, полиморфизм, инкапсуляция не берут готовое у родителя.
+По лекции: тема 7, раздел «Что такое наследование?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> Major principle of an OOP that allows using same names of identifiers for the different functionality
+<tr>Главный принцип ООП, который позволяет использовать одинаковые имена идентификаторов для разной функциональности</tr>
+<variantright> Polymorphism <tr>Полиморфизм</tr>
+<variant> Inheritance <tr>Наследование</tr>
+<variant> Abstraction <tr>Абстракция</tr>
+<variant> Encapsulation <tr>Инкапсуляция</tr>
+<variant> Object <tr>Объект</tr>
+<explain>Почему верно: одно имя — разная работа — полиморфизм. Например, метод Draw() у круга и квадрата рисует по-разному.
+Ловушки: наследование, абстракция, инкапсуляция — другие принципы.
+По лекции: тема 7, раздел «Что такое полиморфизм?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>

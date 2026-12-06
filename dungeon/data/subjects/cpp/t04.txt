@@ -1,0 +1,436 @@
+<question> What is the primary purpose of a loop in C++ programming?
+<tr>Для чего в основном нужен цикл в программе на C++?</tr>
+<variantright> To execute a block of code multiple times. <tr>Чтобы выполнить блок кода много раз.</tr>
+<variant> To define a new function. <tr>Чтобы объявить новую функцию.</tr>
+<variant> To declare variables. <tr>Чтобы объявить переменные.</tr>
+<variant> To check a condition once. <tr>Чтобы проверить условие один раз.</tr>
+<variant> To include header files. <tr>Чтобы подключить заголовочные файлы.</tr>
+<explain>Почему верно: Цикл повторяет действия.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> What is an infinite loop in C++?
+<tr>Что такое бесконечный цикл в C++?</tr>
+<variantright> A loop whose termination condition is never met, causing it to run indefinitely. <tr>Цикл, условие выхода которого никогда не выполняется, и он работает бесконечно.</tr>
+<variant> A loop that executes only once. <tr>Цикл, который выполняется один раз.</tr>
+<variant> A loop that has no body. <tr>Цикл без тела.</tr>
+<variant> A loop that always stops after 10 iterations. <tr>Цикл, который всегда останавливается после 10 повторов.</tr>
+<variant> A loop that uses the break statement. <tr>Цикл с оператором break.</tr>
+<explain>Почему верно: Например while (true) без break.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> In a while loop, when is the loop condition checked?
+<tr>Когда проверяется условие цикла while?</tr>
+<variantright> Before the loop body is executed. <tr>Перед выполнением тела цикла.</tr>
+<variant> After the loop body is executed. <tr>После выполнения тела цикла.</tr>
+<variant> Only after the first iteration. <tr>Только после первого повтора.</tr>
+<variant> Only when the break statement is encountered. <tr>Только когда встретится break.</tr>
+<variant> Never. <tr>Никогда.</tr>
+<explain>Почему верно: while — цикл с предусловием.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> Which of the following is the correct syntax for a simple while loop in C++?
+<tr>Какой правильный синтаксис простого цикла while в C++?</tr>
+<variantright> while (condition) { // body }
+<variant> while { // body } (condition);
+<variant> loop (condition) { // body }
+<variant> for (condition) { // body }
+<variant> do (condition) { // body }
+<explain>Почему верно: while (условие) { тело }.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> If the condition of a while loop is false initially, how many times will its body execute?
+<tr>Если условие цикла while сразу ложно, сколько раз выполнится тело?</tr>
+<variantright> Zero times. <tr>Ноль раз.</tr>
+<variant> At least once. <tr>Хотя бы один раз.</tr>
+<variant> Exactly once. <tr>Ровно один раз.</tr>
+<variant> It will result in a compilation error. <tr>Будет ошибка компиляции.</tr>
+<variant> It will run infinitely. <tr>Бесконечно.</tr>
+<explain>Почему верно: Условие проверяется до тела, поэтому тело может не выполниться ни разу.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> Which type of loop in C++ guarantees that the body of the loop will be executed at least once?
+<tr>Какой цикл в C++ гарантирует, что тело выполнится хотя бы один раз?</tr>
+<variantright> do-while loop <tr>цикл do-while</tr>
+<variant> while loop <tr>цикл while</tr>
+<variant> for loop <tr>цикл for</tr>
+<variant> Range-based for loop <tr>цикл for по диапазону</tr>
+<variant> Any loop with a break statement. <tr>Любой цикл с break.</tr>
+<explain>Почему верно: do-while сначала выполняет тело, потом проверяет условие.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> Where is the condition checked in a do-while loop?
+<tr>Где проверяется условие в цикле do-while?</tr>
+<variantright> At the end of the loop, after the body is executed. <tr>В конце цикла, после выполнения тела.</tr>
+<variant> At the beginning of the loop, before the body is executed. <tr>В начале цикла, до выполнения тела.</tr>
+<variant> In the middle of the loop body. <tr>В середине тела цикла.</tr>
+<variant> Only during the first iteration. <tr>Только при первом повторе.</tr>
+<variant> It is never checked. <tr>Никогда не проверяется.</tr>
+<explain>Почему верно: do-while — цикл с постусловием.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> Which of the following is the correct syntax for a simple do-while loop in C++?
+<tr>Какой правильный синтаксис простого цикла do-while в C++?</tr>
+<variantright> do { // body } while (condition);
+<variant> while (condition) { // body }
+<variant> do (condition) { // body } while;
+<variant> for { // body } while (condition);
+<variant> do { // body }; while (condition)
+<explain>Почему верно: do { тело } while (условие); — с точкой с запятой в конце.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> Which statement is used to immediately exit the innermost loop in C++?
+<tr>Какой оператор сразу выходит из самого внутреннего цикла в C++?</tr>
+<variantright> break;
+<variant> continue;
+<variant> exit;
+<variant> stop;
+<variant> return;
+<explain>Почему верно: break прерывает цикл.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> Which statement is used to skip the rest of the current iteration of a loop and proceed to the next iteration?
+<tr>Какой оператор пропускает остаток текущего повтора и переходит к следующему?</tr>
+<variantright> continue;
+<variant> break;
+<variant> goto;
+<variant> skip;
+<variant> return;
+<explain>Почему верно: continue — «дальше, к следующему шагу».
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> In a nested loop structure, the break statement will only terminate which loop?
+<tr>Какой цикл завершит break во вложенных циклах?</tr>
+<variantright> The innermost loop in which the break is located. <tr>Самый внутренний цикл, в котором стоит break.</tr>
+<variant> The outermost loop. <tr>Самый внешний цикл.</tr>
+<variant> All loops simultaneously. <tr>Все циклы сразу.</tr>
+<variant> Only while loops. <tr>Только циклы while.</tr>
+<variant> Only for loops. <tr>Только циклы for.</tr>
+<explain>Почему верно: break выходит только из того цикла, где он написан.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> What happens when the continue statement is executed in a for loop?
+<tr>Что происходит при выполнении continue в цикле for?</tr>
+<variantright> The iteration (increment/decrement) part is executed next, followed by the condition check. <tr>Дальше выполняется изменение (инкремент/декремент), затем проверка условия.</tr>
+<variant> The loop immediately terminates. <tr>Цикл сразу заканчивается.</tr>
+<variant> The program exits. <tr>Программа завершается.</tr>
+<variant> The loop body is executed from the beginning. <tr>Тело цикла выполняется с начала.</tr>
+<variant> The condition is checked again without executing the iteration part. <tr>Условие проверяется снова без выполнения изменения.</tr>
+<explain>Почему верно: В for после continue всё равно выполняется i++.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> }
+```cpp
+What is the output of the following C++ code snippet?
+int i = 0;
+while (i < 3) {
+    std::cout << i;
+    i++;
+```
+<tr>Что выведет этот фрагмент на C++?</tr>
+<variantright> 012
+<variant> 123
+<variant> 0123
+<variant> 0
+<variant> Compilation Error <tr>Ошибка компиляции</tr>
+<explain>Почему верно: i = 0, 1, 2 — на 3 условие i < 3 ложно.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> } while (i < 0);
+```cpp
+What is the output of the following C++ code snippet?
+int i = 0;
+do {
+    std::cout << i;
+    i++;
+```
+<tr>Что выведет этот фрагмент на C++?</tr>
+<variantright> 0
+<variant> 1
+<variant> 01
+<variant> No output (Infinite loop) <tr>Ничего (бесконечный цикл)</tr>
+<variant> Compilation Error <tr>Ошибка компиляции</tr>
+<explain>Почему верно: do-while выполняет тело один раз до проверки: выводит 0, потом 1 < 0 — ложь.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> Which of the following conditions is most likely to cause an infinite loop in a while statement?
+<tr>Какое условие чаще всего приводит к бесконечному циклу while?</tr>
+<variantright> The variable used in the condition is never modified inside the loop body. <tr>Переменная из условия никогда не меняется в теле цикла.</tr>
+<variant> The condition is initially false. <tr>Условие сразу ложно.</tr>
+<variant> The condition uses the ++ operator. <tr>В условии есть операция ++.</tr>
+<variant> The loop uses a break statement. <tr>В цикле есть break.</tr>
+<variant> The loop uses a continue statement. <tr>В цикле есть continue.</tr>
+<explain>Почему верно: Если переменная не меняется, условие навсегда остаётся истинным.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> What is the appropriate loop to use when the number of iterations is unknown and the loop must execute at least once?
+<tr>Какой цикл подходит, если число повторов неизвестно, а тело должно выполниться хотя бы раз?</tr>
+<variantright> do-while loop <tr>цикл do-while</tr>
+<variant> for loop <tr>цикл for</tr>
+<variant> while loop <tr>цикл while</tr>
+<variant> Range-based for loop <tr>цикл for по диапазону</tr>
+<variant> break loop <tr>цикл break</tr>
+<explain>Почему верно: do-while: тело сначала, проверка потом.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> What is the term for a loop placed inside the body of another loop?
+<tr>Как называется цикл, размещённый внутри тела другого цикла?</tr>
+<variantright> Nested loop <tr>Вложенный цикл</tr>
+<variant> Infinite loop <tr>Бесконечный цикл</tr>
+<variant> Recursive loop <tr>Рекурсивный цикл</tr>
+<variant> Compound loop <tr>Составной цикл</tr>
+<variant> Inner loop <tr>Внутренний цикл</tr>
+<explain>Почему верно: Цикл в цикле — вложенный.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> How do you access the third element in an array named 'arr' in C++?
+<tr>Как обратиться к третьему элементу массива arr в C++?</tr>
+<variantright> arr[2]
+<variant> arr[3]
+<variant> arr[4]
+<variant> arr(2)
+<variant> There is no correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: Индексы с 0: первый — arr[0], третий — arr[2].
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> What are multidimensional arrays in C++?
+<tr>Что такое многомерные массивы в C++?</tr>
+<variantright> Arrays with more than one dimension, like 2D or 3D arrays <tr>Массивы больше чем с одним измерением, например 2D или 3D</tr>
+<variant> Arrays with only one row or column <tr>Массивы только с одной строкой или столбцом</tr>
+<variant> Arrays containing elements of different data types <tr>Массивы с элементами разных типов</tr>
+<variant> Dynamic arrays <tr>Динамические массивы</tr>
+<variant> There is no correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: Двумерный массив — таблица: int a[3][4];
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> In C++, how can you initialize an array of integers named 'num' with the first four natural numbers?
+<tr>Как в C++ задать целочисленный массив num с первыми четырьмя натуральными числами?</tr>
+<variantright> int num[4] = {1, 2, 3, 4};
+<variant> float num[] = {1, 2, 3, 4};
+<variant> float num[4] = {1, 2, 3};
+<variant> int num[] = {1, 2, 3, 4, 5};
+<variant> There is no correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: int num[4] = {1, 2, 3, 4}; — целый тип, 4 элемента, все значения.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> Spot the logical mistake:
+```cpp
+int nums[] = {1, 2, 3};
+for(int i = 0; i <= 3; i++) {
+std::cout << nums[i];
+}
+```
+<tr>Найди логическую ошибку:</tr>
+<variantright> Incorrect loop condition <tr>Неверное условие цикла</tr>
+<variant> Missing array initialization <tr>Не задан массив</tr>
+<variant> Syntax error in std::cout statement <tr>Синтаксическая ошибка в std::cout</tr>
+<variant> No error <tr>Ошибки нет</tr>
+<variant> There is no correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: В массиве 3 элемента (индексы 0–2), а i <= 3 обращается к nums[3] — за границу массива. Нужно i < 3.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> The statement structure that is NOT a looping is:
+<tr>Какая конструкция НЕ является циклом?</tr>
+<variantright> If
+<variant> For
+<variant> Do…While
+<variant> While
+<variant> There is no correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: if — условие, а не цикл.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> Choose the type of loop in C++ which is guaranteed to execute at least once:
+<tr>Выбери цикл в C++, который гарантированно выполнится хотя бы один раз:</tr>
+<variantright> do-while loop <tr>цикл do-while</tr>
+<variant> for loop <tr>цикл for</tr>
+<variant> while loop <tr>цикл while</tr>
+<variant> infinite loop <tr>бесконечный цикл</tr>
+<variant> range-based for loop <tr>цикл for по диапазону</tr>
+<explain>Почему верно: do-while проверяет условие после тела.
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> Identify the correct syntax for declaring arrays in C++:
+<tr>Укажи правильный синтаксис объявления массива в C++:</tr>
+<variantright> int arr[10];
+<variant> int arr();
+<variant> int arr;
+<variant> array arr[10];
+<variant> int arr{};
+<explain>Почему верно: тип имя[размер]; — int arr[10];
+Источник: база преподавателя (с++2026 РК1) ⭐</explain>
+
+<question> What is an array?
+<tr>Что такое массив?</tr>
+<dop/>
+<variantright> a sequence of values of the same type under one name <tr>последовательность значений одного типа под одним именем</tr>
+<variant> data located in cells <tr>данные, расположенные в ячейках</tr>
+<variant> a type that defines the size <tr>тип, определяющий размер</tr>
+<variant> a pointer that uses dynamic memory <tr>указатель, использующий динамическую память</tr>
+<variant> a set of types that defines a reference <tr>набор типов, определяющий ссылку</tr>
+<explain>Почему верно: массив — ряд значений одного типа под одним именем, к каждому обращаются по номеру: a[0], a[1]…
+Ловушки: «данные в ячейках» — слишком общее; «указатель на динамическую память» — это про new; «тип, определяющий размер» — обманка.
+По лекции: тема 4, раздел «Что такое массив?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> How many kinds of loop statements are there in C?
+<tr>Сколько видов операторов цикла в C?</tr>
+<dop/>
+<variantright> 3
+<variant> 2
+<variant> 1
+<variant> 4
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: в C три цикла: for, while, do-while.
+Ловушки: 2 — забыли do-while; 4 — посчитали switch или goto, но это не циклы.
+По лекции: тема 4, раздел «Разница между while и do…while?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> An array in C is
+<tr>Массив в C — это</tr>
+<dop/>
+<variantright> a set of elements of the same type <tr>набор элементов одного типа</tr>
+<variant> a set of elements of different types <tr>набор элементов разных типов</tr>
+<variant> a sequence of variables <tr>последовательность переменных</tr>
+<variant> a set of any elements <tr>набор любых элементов</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: все элементы массива одного типа: только int или только float.
+Ловушки: разные типы вместе хранит структура (struct), а не массив; «последовательность переменных» и «любые элементы» — неточно.
+По лекции: тема 4, раздел «Что такое массив?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What does the program give?
+```cpp
+int a[3][3];
+for(int i=0;i<3;i++)
+for(int j=0;j<3;j++)
+cin>>a[i][j];
+int m=a[1][1],s=0;
+for(int i=0;i<3;i++)
+s+=a[i][i];
+cout<<s;
+```
+<tr>Что даёт программа?</tr>
+<dop/>
+<variantright> the sum of the elements of the main diagonal of the matrix <tr>сумму элементов главной диагонали матрицы</tr>
+<variant> the sum of the even elements of the array <tr>сумму чётных элементов массива</tr>
+<variant> the sum of all elements of the matrix <tr>сумму всех элементов матрицы</tr>
+<variant> the sum of the odd elements of the array <tr>сумму нечётных элементов массива</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: a[i][i] — элементы, где номер строки равен номеру столбца. Это главная диагональ, и s — их сумма.
+Ловушки: чётные/нечётные элементы проверялись бы через %2; сумма всех потребовала бы двойной цикл по i и j.
+По лекции: тема 4, раздел «Что такое двумерный массив?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What does the program calculate?
+```cpp
+s=0;
+for(i=0; i<3; i++)
+for(j=0; j<3; j++)
+if (j<i) s+=a[i][j];
+printf("\ns=%i",s);
+getch();
+```
+<tr>Что вычисляет программа?</tr>
+<dop/>
+<variantright> the sum of the elements below the main diagonal of the array <tr>сумму элементов ниже главной диагонали массива</tr>
+<variant> the sum of the elements above the main diagonal of the array <tr>сумму элементов выше главной диагонали массива</tr>
+<variant> the sum of the elements of the main diagonal of the array <tr>сумму элементов главной диагонали массива</tr>
+<variant> the sum of the elements of the secondary diagonal of the array <tr>сумму элементов побочной диагонали массива</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: условие j < i — столбец меньше строки, это клетки ниже главной диагонали.
+Ловушки: выше диагонали — j > i; на диагонали — j == i; побочная — i + j == n-1.
+По лекции: тема 4, раздел «Как вложенные циклы обрабатывают двумерный массив?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What does the program fragment calculate?
+```cpp
+for (i=0; i<=n; i++)
+cin>>a[i];
+s2=0;
+for (i=0; i<=n; i++)
+if (i %2== 0) s2=s2+a[i];
+cout<<s2;
+```
+<tr>Что вычисляет фрагмент программы?</tr>
+<dop/>
+<variantright> the sum of only the elements with even numbers (indexes) <tr>сумму только элементов с чётными номерами</tr>
+<variant> the sum of only the elements with odd numbers (indexes) <tr>сумму только элементов с нечётными номерами</tr>
+<variant> the sum of all elements <tr>сумму всех элементов</tr>
+<variant> the number of elements equal to 0 <tr>количество элементов, равных 0</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: проверяется индекс i, а не значение: i%2==0 — элементы с чётными номерами (a[0], a[2]…).
+Ловушки: нечётные номера — i%2!=0; сумма всех — без условия; «количество нулей» — совсем другая задача.
+По лекции: тема 4, раздел «Как обратиться к элементам массива?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What does the program fragment calculate?
+```cpp
+for (i=0; i<=n; i++)
+cin>>a[i];
+s2=0;
+for (i=0; i<=n; i++)
+if (i %2!= 0) s2=s2+a[i];
+cout<<s2;
+```
+<tr>Что вычисляет фрагмент программы?</tr>
+<dop/>
+<variantright> the sum of only the elements with odd numbers (indexes) <tr>сумму только элементов с нечётными номерами</tr>
+<variant> the sum of only the elements with even numbers (indexes) <tr>сумму только элементов с чётными номерами</tr>
+<variant> the number of elements not equal to 0 <tr>количество элементов, не равных 0</tr>
+<variant> the sum of all elements <tr>сумму всех элементов</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: условие i%2!=0 — индекс нечётный. Значит, суммируются элементы с нечётными номерами (a[1], a[3]…).
+Ловушки: чётные — было бы i%2==0; «количество не равных 0» — это подсчёт по значению.
+По лекции: тема 4, раздел «Как обратиться к элементам массива?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> Which statement is NOT a loop statement in C++?
+<tr>Какой оператор НЕ является оператором цикла в C++?</tr>
+<dop/>
+<variantright> repeat until
+<variant> while
+<variant> do while
+<variant> for
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: repeat…until — цикл из Pascal, в C++ его нет.
+Ловушки: while, do-while, for — настоящие циклы C++.
+По лекции: тема 4, раздел «Разница между while и do…while?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The number used to access one element of an array is called ....
+<tr>Число, по которому обращаются к одному элементу массива, называется ....</tr>
+<dop/>
+<variantright> index <tr>индекс</tr>
+<variant> type <tr>тип</tr>
+<variant> matrix <tr>матрица</tr>
+<variant> arithmetic mean <tr>среднее арифметическое</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: номер элемента в квадратных скобках называется индексом: в a[3] индекс 3.
+Ловушки: тип — int/float; матрица — двумерный массив; среднее арифметическое — результат вычисления.
+По лекции: тема 4, раздел «Как обратиться к элементам массива?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The elements of an array are connected by having the same ...
+<tr>Элементы массива связаны тем, что у них одинаковые ...</tr>
+<dop/>
+<variantright> types <tr>типы</tr>
+<variant> sizes <tr>размеры</tr>
+<variant> names <tr>имена</tr>
+<variant> values <tr>значения</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: у всех элементов массива один и тот же тип. Это и связывает их в массив.
+Ловушки: значения у элементов разные; имя одно у всего массива, а не у каждого элемента; размеры элементов одинаковы, но только потому, что одинаков тип.
+По лекции: тема 4, раздел «Что такое массив?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The process of ordering the elements of an array is called ....
+<tr>Процесс упорядочивания элементов массива называется ....</tr>
+<dop/>
+<variantright> sorting <tr>сортировка</tr>
+<variant> searching <tr>поиск</tr>
+<variant> checking <tr>проверка</tr>
+<variant> changing <tr>изменение</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: расставить элементы по порядку (по возрастанию или убыванию) — сортировка.
+Ловушки: поиск только находит элемент; проверка и изменение — общие слова.
+По лекции: тема 4, раздел «Как обратиться к элементам массива?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>

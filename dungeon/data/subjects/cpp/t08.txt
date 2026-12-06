@@ -1,0 +1,83 @@
+<question> Classes in C++ are:
+<tr>Классы в C++ — это:</tr>
+<variantright> abstractions that describes methods, properties of objects that do not exist yet; <tr>абстракции, которые описывают методы и свойства ещё не существующих объектов;</tr>
+<variant> special functions that calculates mathematical expressions; <tr>специальные функции, которые вычисляют математические выражения;</tr>
+<variant> components that uses a system capacity to execute *.cpp files; <tr>компоненты, которые используют ресурсы системы для выполнения файлов *.cpp;</tr>
+<variant> instances in memory; <tr>экземпляры в памяти;</tr>
+<variant> set of fields that are used to store array’s elements; <tr>набор полей для хранения элементов массива;</tr>
+<explain>Почему верно: класс — абстракция, описание методов и свойств объектов, которых ещё нет. Объекты появятся, когда их создадут по классу.
+Ловушки: «экземпляры в памяти» — это объекты; «функции для математики» и «поля для массива» — обманки.
+По лекции: тема 8, раздел «Связь класса и объекта?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> What is created with the help of concrete class?
+<tr>Что создаётся с помощью конкретного класса?</tr>
+<variantright> object; <tr>объект;</tr>
+<variant> method; <tr>метод;</tr>
+<variant> function; <tr>функция;</tr>
+<variant> field; <tr>поле;</tr>
+<variant> object inspector; <tr>инспектор объектов;</tr>
+<explain>Почему верно: по классу-чертежу создают объект: TMyClass obj; или new TMyClass.
+Ловушки: методы, функции и поля описываются в классе, а не создаются с его помощью.
+По лекции: тема 8, раздел «Что такое объект?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> What is an instance of a class in a memory?
+<tr>Что такое экземпляр класса в памяти?</tr>
+<variantright> object; <tr>объект;</tr>
+<variant> method; <tr>метод;</tr>
+<variant> function; <tr>функция;</tr>
+<variant> inheritance; <tr>наследование;</tr>
+<variant> polymorphism; <tr>полиморфизм;</tr>
+<explain>Почему верно: экземпляр класса в памяти — объект.
+Ловушки: метод и функция — действия; наследование и полиморфизм — принципы ООП.
+По лекции: тема 8, раздел «Что такое объект?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> How many objects can be created from one class?
+<tr>Сколько объектов можно создать из одного класса?</tr>
+<variantright> as many as needed <tr>сколько нужно</tr>
+<variant> 16
+<variant> 32
+<variant> only one <tr>только один</tr>
+<variant> 64bits <tr>64 бита</tr>
+<explain>Почему верно: из одного чертежа можно построить сколько угодно домов, поэтому из класса — сколько нужно объектов.
+Lовушки: 16, 32, 64 — обманки с «компьютерными» числами; «только один» — неверно.
+По лекции: тема 8, раздел «Связь класса и объекта?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> What is a class in C++?
+<tr>Что такое класс в C++?</tr>
+<variantright> A class is a blueprint for creating objects that have similar attributes and behaviors <tr>Класс — это «чертёж» для создания объектов с похожими атрибутами и поведением</tr>
+<variant> A class is a data structure in C++ used to store variables <tr>Класс — это структура данных в C++ для хранения переменных</tr>
+<variant> A class is a built-in function in C++ for performing mathematical operations <tr>Класс — это встроенная функция C++ для математических операций</tr>
+<variant> A class is a reserved keyword in C++ used to define loops <tr>Класс — это зарезервированное слово C++ для описания циклов</tr>
+<variant> A class is a keyword used to declare global variables in C++ <tr>Класс — это ключевое слово для объявления глобальных переменных в C++</tr>
+<explain>Почему верно: класс — «чертёж» для объектов с одинаковыми атрибутами и поведением.
+Ловушки: «встроенная функция», «слово для циклов», «слово для глобальных переменных» — неверно; «структура для хранения переменных» — неполно, нет методов.
+По лекции: тема 8, раздел «Связь класса и объекта?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> What is the difference between a class and an object in C++?
+<tr>Чем класс отличается от объекта в C++?</tr>
+<variantright> A class defines the properties and behaviors of objects, whereas an object is an instance of a class <tr>Класс задаёт свойства и поведение объектов, а объект — это экземпляр класса</tr>
+<variant> A class is a single instance of an object <tr>Класс — это один экземпляр объекта</tr>
+<variant> A class is a function, while an object is a variable <tr>Класс — это функция, а объект — переменная</tr>
+<variant> A class is static, while an object is dynamic <tr>Класс статический, а объект динамический</tr>
+<variant> A class is defined using the "new" keyword, while an object is defined using the "class" keyword <tr>Класс задаётся словом «new», а объект — словом «class»</tr>
+<explain>Почему верно: класс задаёт, какими будут объекты (свойства и поведение), а объект — конкретный экземпляр класса.
+Ловушки: «класс — функция, объект — переменная» — неверно; new создаёт объект, а class объявляет класс, а не наоборот.
+По лекции: тема 8, раздел «Связь класса и объекта?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> Explain the concept of encapsulation in C++ classes:
+<tr>Объясните понятие инкапсуляции в классах C++:</tr>
+<variantright> Encapsulation is the process of hiding the implementation details of a class and only exposing the necessary interfaces to the outside world <tr>Инкапсуляция — это сокрытие деталей реализации класса, наружу открыты только нужные интерфейсы</tr>
+<variant> Encapsulation is a feature of C++ that allows data hiding <tr>Инкапсуляция — это возможность C++ скрывать данные</tr>
+<variant> Encapsulation is a method to group related data members and member functions into a single unit <tr>Инкапсуляция — это способ собрать связанные данные-члены и функции-члены в одно целое</tr>
+<variant> Encapsulation is a way to restrict access to certain parts of a class <tr>Инкапсуляция — это способ ограничить доступ к некоторым частям класса</tr>
+<variant> Encapsulation is the process of converting class objects into primitive data types <tr>Инкапсуляция — это превращение объектов класса в простые типы данных</tr>
+<explain>Почему верно: самое полное определение — скрыть детали реализации класса и открыть наружу только нужный интерфейс.
+Ловушки: «скрывать данные», «собрать данные и функции», «ограничить доступ» — всё части инкапсуляции, но неполные; «превращение в простые типы» — неверно.
+По лекции: тема 8, раздел «Что такое инкапсуляция в классе C++?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>

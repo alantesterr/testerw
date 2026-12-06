@@ -1,0 +1,11 @@
+<question> To declare a custom VCL property in the form's public section that allows read/write access to a private field, which keyword is primarily used?
+<tr>Каким ключевым словом в основном объявляют своё свойство VCL в секции public формы, которое даёт чтение и запись закрытого поля?</tr>
+<variantright> __property
+<variant> __attribute
+<variant> __public
+<variant> __member
+<variant> __accessor
+<explain>Почему верно: в C++Builder свойство объявляют расширением __property: __property int Count = {read=FCount, write=FCount};.
+Ловушки: __attribute, __public, __member, __accessor — не ключевые слова Builder.
+По лекции: тема 14, раздел «Как реализуются свойства в пользовательском классе?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>

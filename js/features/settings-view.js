@@ -54,7 +54,7 @@
     /* 3. Оценки и расписание: автообновление (мастер настройки, кнопки, как часто, вход в приложении) */
     var kind = SP.pl && SP.pl.kind ? SP.pl.kind() : '';
     /* Игра «Подземелье знаний» — отдельный сайт; картинки — спрайты из самой игры */
-    html += section('game', 'circle-play', '<a class="game-card" href="https://alantesterr.github.io/dungeon/" target="_blank" rel="noopener">' +
+    html += section('game', 'circle-play', '<a class="game-card" href="dungeon/" target="_blank" rel="noopener">' +
       '<span class="game-art" aria-hidden="true"><i class="gs gs-door"></i><i class="gs gs-hero"></i><i class="gs gs-mob"></i></span>' +
       '<span class="game-txt"><b>' + esc(SP.t('settings.gameName')) + '</b><small>' + esc(SP.t('settings.gameText')) + '</small></span>' +
       '<span class="btn btn-primary game-go">' + SP.icon('circle-play') + '<span>' + esc(SP.t('settings.gamePlay')) + '</span>' + SP.icon('external-link', 'ic-sm') + '</span></a>');

@@ -1,0 +1,255 @@
+<question> Which function determines the length of a string?
+<tr>Какая функция определяет длину строки?</tr>
+<dop/>
+<variantright> strlen
+<variant> strcpy
+<variant> strcat
+<variant> strcmp
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: strlen = string length, «длина строки»; считает символы без завершающего \0.
+Ловушки: strcpy копирует, strcat склеивает, strcmp сравнивает.
+По лекции: тема 6, раздел «Как определить длину строки?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> In which header file is the prototype of the `strlen()` function?
+<tr>В каком заголовочном файле прототип функции `strlen()`?</tr>
+<dop/>
+<variantright> string.h
+<variant> conio.h
+<variant> iostream.h
+<variant> stdlib.h
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: все str-функции (strlen, strcpy, strcat, strcmp) описаны в string.h.
+Ловушки: conio.h — консоль, iostream.h — cin/cout, stdlib.h — случайные числа.
+По лекции: тема 6, раздел «Как определить длину строки?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> string.h is a library of:
+<tr>string.h — это библиотека:</tr>
+<dop/>
+<variantright> string functions <tr>строковых функций</tr>
+<variant> basic input / output <tr>основного ввода / вывода</tr>
+<variant> graphics functions <tr>графических функций</tr>
+<variant> math functions <tr>математических функций</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: string.h = «строки»: библиотека функций для работы со строками.
+Ловушки: ввод-вывод — stdio.h/iostream.h, графика — graphics.h, математика — math.h.
+По лекции: тема 6, раздел «Какие основные операции со строками?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What does the function `strcat(stroka1, stroka2)` do?
+<tr>Что делает функция `strcat(stroka1, stroka2)`?</tr>
+<dop/>
+<variantright> joins the strings stroka1 and stroka2 and writes the result to stroka1 <tr>соединяет строки stroka1 и stroka2 и записывает результат в stroka1</tr>
+<variant> compares the strings stroka1 and stroka2 <tr>сравнивает строки stroka1 и stroka2</tr>
+<variant> searches the first string for any character of the second string <tr>ищет в первой строке любой символ второй строки</tr>
+<variant> searches for the second string inside the first <tr>ищет вторую строку внутри первой</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: cat = concatenate, «соединить»: strcat(s1, s2) дописывает s2 в конец s1, результат лежит в s1.
+Ловушки: сравнивает strcmp, ищет подстроку strstr, ищет символы из набора strpbrk.
+По лекции: тема 6, раздел «Как соединить две строки?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What does the function `strcmp(stroka1,stroka2)` do?
+<tr>Что делает функция `strcmp(stroka1,stroka2)`?</tr>
+<dop/>
+<variantright> compares two strings <tr>сравнивает две строки</tr>
+<variant> searches the first string for any character of the second string <tr>ищет в первой строке любой символ второй строки</tr>
+<variant> joins two strings <tr>соединяет две строки</tr>
+<variant> searches for the second string inside the first <tr>ищет вторую строку внутри первой</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: cmp = compare, «сравнить». strcmp возвращает 0, если строки равны.
+Ловушки: соединяет strcat, ищет подстроку strstr.
+По лекции: тема 6, раздел «Как сравнить строки?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What is the result of the code?
+```cpp
+main() { printf("%d\n",strcmp("Salem","Salem")); getch(); }
+```
+<tr>Какой результат у кода?</tr>
+<dop/>
+<variantright> 0
+<variant> 1
+<variant> 2
+<variant> 7
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: строки "Salem" и "Salem" одинаковые, а strcmp для равных строк возвращает 0.
+Ловушки: 1 — так думают, если считать результат «истиной»; 5 — длина строки; 7 и 2 — обманки.
+По лекции: тема 6, раздел «Как сравнить строки?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What does the function `strcpy(str1,str2)` do?
+<tr>Что делает функция `strcpy(str1,str2)`?</tr>
+<dop/>
+<variantright> copies a string: the string from str2 is copied to str1 <tr>копирует строку: строка из str2 копируется в str1</tr>
+<variant> compares two strings <tr>сравнивает две строки</tr>
+<variant> joins two strings <tr>соединяет две строки</tr>
+<variant> searches for the second string inside the first <tr>ищет вторую строку внутри первой</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: cpy = copy: strcpy(str1, str2) копирует str2 в str1 (как присваивание str1 = str2).
+Ловушки: сравнивает strcmp, соединяет strcat, ищет strstr.
+По лекции: тема 6, раздел «Какие основные операции со строками?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What does the function `strstr(str1, str2)` do?
+<tr>Что делает функция `strstr(str1, str2)`?</tr>
+<dop/>
+<variantright> searches for the second string inside the first <tr>ищет вторую строку внутри первой</tr>
+<variant> joins two strings <tr>соединяет две строки</tr>
+<variant> compares two strings <tr>сравнивает две строки</tr>
+<variant> copies a string <tr>копирует строку</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: strstr = «строка в строке»: ищет вторую строку внутри первой и возвращает указатель на найденное место (или NULL).
+Ловушки: соединяет strcat, сравнивает strcmp, копирует strcpy.
+По лекции: тема 6, раздел «Какие основные операции со строками?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What does the function `strrev(str)` do?
+<tr>Что делает функция `strrev(str)`?</tr>
+<dop/>
+<variantright> reverses the string <tr>переворачивает строку задом наперёд</tr>
+<variant> copies a string <tr>копирует строку</tr>
+<variant> compares strings <tr>сравнивает строки</tr>
+<variant> deletes a string <tr>удаляет строку</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: rev = reverse, «перевернуть»: "abc" станет "cba". Удобно для проверки палиндрома.
+Ловушки: копирует strcpy, сравнивает strcmp; удаляющей функции нет.
+По лекции: тема 6, раздел «Какие основные операции со строками?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The function `strncpy(S1,CS2,k)`:
+<tr>Функция `strncpy(S1,CS2,k)`:</tr>
+<dop/>
+<variantright> copies the first k characters of the string CS2 to S1 <tr>копирует первые k символов строки CS2 в S1</tr>
+<variant> deletes the first k characters of the string CS2 from S1 <tr>удаляет первые k символов строки CS2 из S1</tr>
+<variant> deletes k characters from the strings S1 and CS2 <tr>удаляет k символов из строк S1 и CS2</tr>
+<variant> copies the last k characters of the string CS2 to S1 <tr>копирует последние k символов строки CS2 в S1</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: strncpy — это strcpy с буквой n («не больше n»): копирует только первые k символов CS2 в S1.
+Ловушки: удалять str-функции не умеют; «последние k» — неверно, берутся первые.
+По лекции: тема 6, раздел «Какие основные операции со строками?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The function `strnset(S,ch,k)`:
+<tr>Функция `strnset(S,ch,k)`:</tr>
+<dop/>
+<variantright> repeats the character ch k times in the string S <tr>повторяет символ ch k раз в строке S</tr>
+<variant> deletes the character ch k times in the string S <tr>удаляет символ ch k раз в строке S</tr>
+<variant> replaces the character ch in the string S with the character k <tr>заменяет символ ch в строке S на символ k</tr>
+<variant> removes the characters ch and k from the string S <tr>убирает символы ch и k из строки S</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: strnset = «установить n символов»: первые k позиций строки S заполняются символом ch (ch повторяется k раз).
+Ловушки: удалять и заменять «ch на k» функция не умеет.
+По лекции: тема 6, раздел «Какие основные операции со строками?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The function `strncat(S1,CS2,k)`:
+<tr>Функция `strncat(S1,CS2,k)`:</tr>
+<dop/>
+<variantright> appends the first k characters of the string CS2 to the string S1 <tr>добавляет первые k символов строки CS2 к строке S1</tr>
+<variant> appends the last k characters of the string CS2 to the string S1 <tr>добавляет последние k символов строки CS2 к строке S1</tr>
+<variant> appends k characters to the strings CS2 and S1 <tr>добавляет k символов к строкам CS2 и S1</tr>
+<variant> repeats the character CS2 k times in the string S1 <tr>повторяет символ CS2 k раз в строке S1</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: strncat — strcat с n: дописывает в конец S1 первые k символов CS2.
+Ловушки: «последние k» — неверно; «к обеим строкам» — меняется только S1.
+По лекции: тема 6, раздел «Как соединить две строки?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The function `strlwr(S)`:
+<tr>Функция `strlwr(S)`:</tr>
+<dop/>
+<variantright> converts the characters of the string S to lowercase (small) letters <tr>переводит символы строки S в строчные (маленькие) буквы</tr>
+<variant> converts the characters of the string S to uppercase letters <tr>переводит символы строки S в заглавные буквы</tr>
+<variant> converts the characters of the string S to Roman numerals <tr>переводит символы строки S в римские цифры</tr>
+<variant> converts the characters of the string S to Arabic numerals <tr>переводит символы строки S в арабские цифры</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: lwr = lower, «нижний регистр»: все буквы становятся строчными.
+Ловушки: заглавными делает strupr.
+По лекции: тема 6, раздел «Какие основные операции со строками?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The function `strupr(S)`:
+<tr>Функция `strupr(S)`:</tr>
+<dop/>
+<variantright> converts the characters of the string S to uppercase letters <tr>переводит символы строки S в заглавные буквы</tr>
+<variant> converts the characters of the string S to lowercase letters <tr>переводит символы строки S в строчные буквы</tr>
+<variant> converts the characters of the string S to Roman numerals <tr>переводит символы строки S в римские цифры</tr>
+<variant> converts the characters of the string S to Arabic numerals <tr>переводит символы строки S в арабские цифры</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: strupr = upper, «верхний регистр»: все буквы строки становятся заглавными.
+Ловушки: строчными делает strlwr; в цифры строки не переводятся.
+По лекции: тема 6, раздел «Какие основные операции со строками?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What is the function `strncmp(CS1,CS2,k)` for?
+<tr>Для чего нужна функция `strncmp(CS1,CS2,k)`?</tr>
+<dop/>
+<variantright> compares only the first k characters of the strings CS1 and CS2 <tr>сравнивает только первые k символов строк CS1 и CS2</tr>
+<variant> compares only the last k characters of the strings CS1 and CS2 <tr>сравнивает только последние k символов строк CS1 и CS2</tr>
+<variant> appends the first k characters of CS1 to CS2 <tr>добавляет первые k символов CS1 к CS2</tr>
+<variant> appends the last k characters of CS1 to CS2 <tr>добавляет последние k символов CS1 к CS2</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: strncmp — strcmp с n: сравнивает только первые k символов двух строк.
+Ловушки: «последние k» — неверно; добавлением занимается strncat.
+По лекции: тема 6, раздел «Как сравнить строки?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The function `stricmp(CS1,CS2)`:
+<tr>Функция `stricmp(CS1,CS2)`:</tr>
+<dop/>
+<variantright> ignores the difference between uppercase and lowercase letters when comparing <tr>при сравнении не учитывает разницу между заглавными и строчными буквами</tr>
+<variant> takes into account the difference between uppercase and lowercase letters when comparing <tr>при сравнении учитывает разницу между заглавными и строчными буквами</tr>
+<variant> compares two strings <tr>сравнивает две строки</tr>
+<variant> joins two strings <tr>соединяет две строки</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: буква i в stricmp = ignore case: сравнение без учёта регистра, "ABC" и "abc" будут равны.
+Ловушки: «с учётом регистра» — это обычный strcmp.
+По лекции: тема 6, раздел «Разница между символом и строкой?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The function `strchr(CS,ch)`:
+<tr>Функция `strchr(CS,ch)`:</tr>
+<dop/>
+<variantright> scans the string CS from left to right until it finds the character ch <tr>просматривает строку CS слева направо, пока не найдёт символ ch</tr>
+<variant> scans the string CS from the end to the beginning until it finds the character ch <tr>просматривает строку CS с конца к началу, пока не найдёт символ ch</tr>
+<variant> compares two strings <tr>сравнивает две строки</tr>
+<variant> joins two strings <tr>соединяет две строки</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: strchr = string char: ищет символ ch слева направо, находит первое вхождение.
+Ловушки: с конца ищет strrchr (лишняя r = reverse); сравнивает strcmp, соединяет strcat.
+По лекции: тема 6, раздел «Какие основные операции со строками?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> The function `strrchr(CS,ch)`:
+<tr>Функция `strrchr(CS,ch)`:</tr>
+<dop/>
+<variantright> scans the string CS from the end to the beginning until it finds the character ch <tr>просматривает строку CS с конца к началу, пока не найдёт символ ch</tr>
+<variant> scans the string CS from left to right until it finds the character ch <tr>просматривает строку CS слева направо, пока не найдёт символ ch</tr>
+<variant> compares two strings <tr>сравнивает две строки</tr>
+<variant> joins two strings <tr>соединяет две строки</tr>
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: в strrchr лишняя r = reverse: поиск символа с конца строки к началу.
+Ловушки: слева направо ищет strchr.
+По лекции: тема 6, раздел «Какие основные операции со строками?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>
+
+<question> What is the result of the code?
+```cpp
+char s1[ 50 ] = "jack";
+char s2[ 50 ] = "jill";
+char s3[ 50 ] , *sptr;
+cout << strlen( s1 ) + strlen( s2 ) << endl;
+```
+<tr>Какой результат у кода?</tr>
+<dop/>
+<variantright> 8
+<variant> 7
+<variant> 9
+<variant> 10
+<variant> No correct answer <tr>Нет правильного ответа</tr>
+<explain>Почему верно: strlen("jack") = 4 и strlen("jill") = 4 (без \0), сумма 8.
+Ловушки: 10 — посчитали \0 у каждой; 7 и 9 — ошибка счёта.
+По лекции: тема 6, раздел «Как определить длину строки?».
+Источник: дополнительный вопрос (190 вопросов ФИК-211/МИК-211)</explain>

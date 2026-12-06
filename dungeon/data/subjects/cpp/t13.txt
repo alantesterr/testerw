@@ -1,0 +1,23 @@
+<question> A special method that is called once when a class’ instance is created:
+<tr>Специальный метод, который вызывается один раз при создании экземпляра класса:</tr>
+<variantright> Constructor <tr>Конструктор</tr>
+<variant> Destructor <tr>Деструктор</tr>
+<variant> Function <tr>Функция</tr>
+<variant> Property <tr>Свойство</tr>
+<variant> Event <tr>Событие</tr>
+<explain>Почему верно: конструктор вызывается автоматически один раз при создании объекта и готовит его к работе.
+Ловушки: деструктор — при уничтожении; функция, свойство, событие — не вызываются автоматически при создании.
+По лекции: тема 13, раздел «Что такое конструктор?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>
+
+<question> The initialization of all elements of a class (common for all class instances) is made in …
+<tr>Инициализация всех элементов класса (общая для всех экземпляров класса) выполняется в …</tr>
+<variantright> constructor <tr>конструкторе</tr>
+<variant> destructor <tr>деструкторе</tr>
+<variant> object inspector <tr>инспекторе объектов</tr>
+<variant> form editor <tr>редакторе форм</tr>
+<variant> code editor window <tr>окне редактора кода</tr>
+<explain>Почему верно: начальные значения полей задают в конструкторе — он срабатывает при создании каждого экземпляра.
+Ловушки: деструктор — при уничтожении; Object Inspector и редакторы — окна IDE, а не места в коде класса.
+По лекции: тема 13, раздел «Назначение конструктора?».
+Источник: база преподавателя (question_c++_OOP_2025) ⭐</explain>

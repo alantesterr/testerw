@@ -166,8 +166,8 @@
   /* сколько вариантов можно отметить в вопросе с несколькими ответами (как в Платонусе — 80%) */
   function cap(q) { return ext() && !isKb(q) && q.n > 1 ? Math.max(q.n, Math.round(q.opts.length * 0.8)) : Infinity; }
   function stars(q) {
-    var l = q.lvl || 1, s = function (on, t) { return '<span class="pl-star' + (on ? ' on' : '') + '" title="' + esc(SP.t(t)) + '">' + (on ? '★' : '☆') + '</span>'; };
-    return '<span class="pl-stars">' + s(true, 'quiz.lvl1') + s(l >= 2, 'quiz.lvl2') + s(l === 3, 'quiz.lvl3') + '</span>';
+    var l = q.lvl || 1, s = function (t) { return '<span class="pl-star on" title="' + esc(SP.t(t)) + '">★</span>'; };
+    return '<span class="pl-stars">' + s('quiz.lvl1') + (l >= 2 ? s('quiz.lvl2') : '') + (l === 3 ? s('quiz.lvl3') : '') + '</span>';
   }
   /* формулы: MathJax грузится только если включено расширение и в тексте есть формула */
   var mjWait = null;

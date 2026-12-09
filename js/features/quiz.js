@@ -46,18 +46,19 @@
     function show() {
       finished = false;
       var q = quiz[cur], a = ans[cur], kb = E.isKb(q), multi = !kb && q.n > 1, done = ans.filter(Boolean).length;
-      var T = trOn[cur] && tr[cur];
+      var T = trOn[cur] && tr[cur], X = E.ext(), capN = E.cap(q), full80 = !a && multi && sel.size >= capN;
       var optsHtml = (q.opts || []).map(function (o, i) {
         var c = ''; if (a) { if (o.right) c = 'right'; else if (a.sel.indexOf(i) >= 0) c = 'wrong'; } else if (sel.has(i)) c = 'sel';
         var on = a ? (o.right || a.sel.indexOf(i) >= 0) : sel.has(i);
         var mark = a ? (o.right ? SP.icon('check') : (a.sel.indexOf(i) >= 0 ? SP.icon('x') : '')) : (on ? SP.icon('check') : '');
-        return '<button type="button" class="opt ' + c + '" data-o="' + i + '"' + (a ? ' disabled' : '') + ' aria-pressed="' + on + '">' +
+        return '<button type="button" class="opt ' + c + '" data-o="' + i + '"' + (a || (full80 && !sel.has(i)) ? ' disabled' : '') + ' aria-pressed="' + on + '">' +
           '<span class="opt-mark ' + (multi ? 'sq' : 'rd') + '" aria-hidden="true">' + mark + '</span>' +
           '<span class="opt-key" aria-hidden="true">' + (i < 9 ? i + 1 : '') + '</span>' +
           '<span class="opt-text">' + E.richHtml(T ? T.o[i] : o.t, true) + E.img(o.img, 'opt-img') + (T ? '<span class="opt-orig">' + esc(o.t) + '</span>' : '') + '</span></button>';
       }).join('');
       var kbHtml = kb ? '<div class="field"><label class="label" for="kbAns">' + esc(SP.t('quiz.typeAnswer')) + '</label><input class="input kb-input" id="kbAns" autocomplete="off" value="' + esc(a ? a.typed : '') + '" placeholder="' + esc(SP.t('quiz.yourAnswer')) + '"' + (a ? ' disabled' : '') + '><span class="hint">' + esc(SP.t('quiz.kbHint')) + '</span></div>' : '';
       var verdict = a ? '<div class="alert ' + (a.ok ? 'alert-success' : 'alert-danger') + '">' + SP.icon(a.ok ? 'circle-check' : 'circle-x') + '<div class="alert-body"><b>' + esc(SP.t(a.ok ? 'quiz.right' : 'quiz.wrong')) + '</b>' + (kb && !a.ok ? '<span>' + esc(SP.t('quiz.correctIs', { a: q.answer })) + '</span>' : '') + '</div></div>' + E.explainHtml(q) : '';
+      if (X && a && !a.ok && !kb && multi && a.sc > 0) verdict = verdict.replace('</b>', '</b><span>' + esc(SP.t('quiz.partial', { p: Math.round(a.sc * 100) })) + '</span>');
       var typeLabel = kb ? SP.t('quiz.kindKb') : multi ? SP.t('quiz.kindMulti', { n: q.n }) : SP.t('quiz.kindSingle');
       var primary = '';
       if (!a && kb) primary = '<button type="button" class="btn btn-primary" id="qCheck">' + SP.icon('check') + '<span>' + esc(SP.t('quiz.check')) + '</span></button>';
@@ -73,7 +74,8 @@
         '<button type="button" class="btn btn-ghost" id="qExit">' + SP.icon('x') + '<span>' + esc(SP.t('quiz.exit')) + '</span></button></div></div>' +
         '<div class="progress"><i style="width:' + Math.round(done / quiz.length * 100) + '%"></i></div>' +
         '<nav class="qn-list" aria-label="' + esc(SP.t('quiz.nav')) + '">' + navHtml() + '</nav></section>' +
-        '<section class="card quiz-card"><div class="row-between"><span class="badge">' + esc(typeLabel) + '</span></div>' +
+        '<section class="card quiz-card"><div class="row-between"><span class="badge">' + esc(typeLabel) + '</span>' + (X ? E.stars(q) : '') + '</div>' +
+        (X && multi && !a && capN < q.opts.length ? '<div class="small subtle">' + esc(SP.t('quiz.capHint', { n: capN })) + '</div>' : '') +
         '<div class="q-text"><span class="q-num">' + (cur + 1) + '.</span>' + E.richHtml(T ? T.q : q.q) + '</div>' + E.img(q.img) +
         (T ? '<div class="q-orig small subtle">' + E.richHtml(q.q, true) + '</div>' : '') +
         (kb ? kbHtml : '<div class="opts" role="group">' + optsHtml + '</div>') + verdict + '</section>' +
@@ -81,7 +83,7 @@
         '<div class="quiz-nav">' + (SP.settings.get('hotkeys') !== false ? '<span class="kbd-hint" aria-hidden="true" title="' + esc(SP.t('quiz.keysTip')) + '"><kbd>&larr;</kbd><kbd>&rarr;</kbd><kbd>1-9</kbd><kbd>Enter</kbd></span>' : '') +
         '<button type="button" class="btn" id="qBack"' + (cur === 0 ? ' disabled' : '') + '>' + SP.icon('arrow-left') + '<span>' + esc(SP.t('common.back')) + '</span></button>' +
         primary + nextBtn + '</div></div></div>';
-      wire(q, a, kb, multi); save();
+      wire(q, a, kb, multi); save(); E.math(host);
     }
 
     function wire(q, a, kb, multi) {
@@ -107,7 +109,7 @@
     function pick(i) {
       var q = quiz[cur]; if (ans[cur]) return;
       if (q.n === 1) submitSel([i]);
-      else { if (sel.has(i)) sel.delete(i); else sel.add(i); show(); }
+      else { if (sel.has(i)) sel.delete(i); else if (sel.size < E.cap(q)) sel.add(i); show(); }
     }
     /* Память ошибок: записать ответ; при ошибке этот же вопрос вернётся через 3–7 вопросов
        ровно один раз за тест — как ни ответишь во второй раз, больше он не повторится. */
@@ -124,7 +126,7 @@
       var shift = function (o) { var n = {}; Object.keys(o).forEach(function (k) { var i = +k; n[i >= pos ? i + 1 : i] = o[k]; }); return n; };
       tr = shift(tr); trOn = shift(trOn);
     }
-    function submitSel(s) { var q = quiz[cur]; ans[cur] = { sel: s, ok: E.checkChoice(q, s) }; remember(q, ans[cur].ok); sel = new Set(); show(); focusNext(); }
+    function submitSel(s) { var q = quiz[cur], ok = E.checkChoice(q, s); ans[cur] = { sel: s, ok: ok, sc: ok ? 1 : E.partial(q, s) }; remember(q, ans[cur].ok); sel = new Set(); show(); focusNext(); }
     function submitKb() {
       var q = quiz[cur], inp = SP.$('#kbAns', host), typed = inp ? inp.value : '';
       if (!typed.trim()) { if (inp) { inp.setAttribute('aria-invalid', 'true'); inp.focus(); } return; }
@@ -154,7 +156,19 @@
       /* итог — по первым попыткам; тихие повторы ошибок (_rep) в счёт не идут */
       var base = quiz.map(function (_, i) { return i; }).filter(function (i) { return !quiz[i]._rep; });
       var okN = base.filter(function (i) { return ans[i] && ans[i].ok; }).length, bad = base.filter(function (i) { return ans[i] && !ans[i].ok; }).length, skip = base.length - okN - bad;
-      var pct = Math.round(okN / (base.length || 1) * 100);
+      var pct = Math.round(okN / (base.length || 1) * 100), plHtml = '';
+      if (E.ext()) {
+        /* как в Платонусе: вес = сложность (1/2/3), за несколько ответов — доля балла */
+        var wA = 0, wR = 0, cnt = [0, 0, 0, 0], rc = [0, 0, 0, 0];
+        base.forEach(function (i) { var q = quiz[i], l = q.lvl || 1, a = ans[i], s = a ? (a.ok ? 1 : (a.sc || 0)) : 0; wA += l; wR += l * s; cnt[l]++; if (a && a.ok) rc[l]++; });
+        pct = Math.round(wR / (wA || 1) * 100);
+        var th = function (k) { return '<th>' + esc(SP.t(k)) + '</th>'; };
+        plHtml = '<section class="card"><div class="card-head"><div class="card-title">' + SP.icon('list-checks') + esc(SP.t('quiz.plTable')) + '</div></div>' +
+          '<div class="table-wrap"><table class="table pl-res"><thead><tr><th colspan="3">' + esc(SP.t('quiz.plTotal')) + '</th><th colspan="3">' + esc(SP.t('quiz.plRight')) + '</th><th rowspan="2">' + esc(SP.t('quiz.plMark')) + '</th></tr>' +
+          '<tr>' + th('quiz.plEasy') + th('quiz.plMid') + th('quiz.plHard') + th('quiz.plEasy') + th('quiz.plMid') + th('quiz.plHard') + '</tr></thead>' +
+          '<tbody><tr><td>' + cnt[1] + '</td><td>' + cnt[2] + '</td><td>' + cnt[3] + '</td><td>' + rc[1] + '</td><td>' + rc[2] + '</td><td>' + rc[3] + '</td><td><b>' + pct + '</b></td></tr></tbody></table></div>' +
+          '<p class="small muted">' + esc(SP.t('quiz.plWeighted')) + '</p></section>';
+      }
       var wrong = base.filter(function (i) { return !ans[i] || !ans[i].ok; }).map(function (i) { return quiz[i]; });
       var errs = base.map(function (i) { return { q: quiz[i], i: i, a: ans[i] }; }).filter(function (x) { return !x.a || !x.a.ok; }).map(function (x) {
         var right = E.isKb(x.q) ? x.q.answer : x.q.opts.filter(function (o) { return o.right; }).map(function (o) { return o.t; }).join('; ');
@@ -170,7 +184,7 @@
         '<button type="button" class="btn" id="rAgain">' + SP.icon('refresh-cw') + '<span>' + esc(SP.t('quiz.again')) + '</span></button>' +
         '<button type="button" class="btn" id="rReview">' + SP.icon('eye') + '<span>' + esc(SP.t('quiz.review')) + '</span></button>' +
         '<button type="button" class="btn btn-ghost" id="rHome">' + SP.icon('house') + '<span>' + esc(SP.t('quiz.toStart')) + '</span></button></div></section>' +
-        (errs ? '<section class="card"><div class="card-head"><div class="card-title">' + SP.icon('triangle-alert') + esc(SP.t('quiz.errors')) + '</div></div><div class="stack">' + errs + '</div></section>' : '') + '</div>';
+        plHtml + (errs ? '<section class="card"><div class="card-head"><div class="card-title">' + SP.icon('triangle-alert') + esc(SP.t('quiz.errors')) + '</div></div><div class="stack">' + errs + '</div></section>' : '') + '</div>';
       var $ = function (s) { return SP.$(s, host); };
       var rd = $('#rRedo'); if (rd) rd.onclick = function () { round++; reset(fresh(wrong)); };
       var rf = $('#rFull'); if (rf) rf.onclick = function () { round = 1; reset(fresh(full)); };
@@ -179,6 +193,7 @@
       $('#rHome').onclick = function () { if (opts.onExit) opts.onExit(); };
       if (opts.onFinish) opts.onFinish({ pct: pct, ok: okN, bad: bad, total: quiz.length });
       var first = rd || $('#rAgain'); if (first) first.focus();
+      E.math(host);
     }
 
     /* Горячие клавиши, пока тест на экране: ← → вопросы, 1–9 вариант, Enter ответ/дальше, Esc снять фокус.

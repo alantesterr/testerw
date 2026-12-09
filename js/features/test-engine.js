@@ -8,6 +8,11 @@
      <question_image>data:image/...</question_image>
      <variant_image>data:image/...</variant_image>
      <explain>пояснение — показывается после ответа (последним в вопросе)
+   Расширение «Платонус» (галка в Настройках → Тестер и плеер, settings.plExt):
+     <question1> / <question2> / <question3> — сложность (вес 1/2/3, звёзды),
+     файлы .mht («Веб-страница в одном файле» из Word, с картинками),
+     частичный балл за вопросы с несколькими ответами, правило 80%,
+     формулы \( … \), \[ … \], $$ … $$ (MathJax).
    Код в вопросах: ```cpp ... ``` (блок) и `код` (в строке).
    ===================================================================== */
 (function () {
@@ -56,9 +61,14 @@
   function rawPreview(raw) { return clean(String(raw).replace(/data:image\/[^<\s]*/g, '[img]').replace(/<variantright>/gi, ' + ').replace(/<variant_keyboard>/gi, ' = ').replace(/<variant>/gi, ' - ').replace(/<[^>]+>/g, ' ')).slice(0, 260); }
 
   function parse(text) {
-    var out = [], bad = [];
-    String(text).split(/<question(?:\s[^>]*)?>/i).slice(1).forEach(function (raw) {
+    var out = [], bad = [], X = ext();
+    text = String(text);
+    /* расширение: <question1..3> → <question> + метка уровня */
+    if (X) text = text.replace(/<question([123])>/gi, '<question>\u0006$1');
+    text.split(/<question(?:\s[^>]*)?>/i).slice(1).forEach(function (raw) {
+      var lvl = 0, lm = /^\u0006([123])/.exec(raw); if (lm) { lvl = +lm[1]; raw = raw.slice(2); }
       var fail = function (r) { bad.push({ raw: rawPreview(raw), reason: r }); };
+      out.push = function (q) { if (lvl) q.lvl = lvl; return Array.prototype.push.call(out, q); };
       /* пояснение к ответу: <explain>текст (до </explain> или до конца вопроса) — показывается после ответа */
       var exM = raw.match(/<explain>([\s\S]*?)(?:<\/explain>|$)/i), ex = exM ? cleanTxt(exM[1]) : '';
       if (exM) raw = raw.replace(exM[0], '');
@@ -86,6 +96,7 @@
       if (opts.every(function (o) { return o.right; })) { fail(SP.t('tester.err.allRight')); return; }
       out.push({ q: qtxt, img: qImg.trim(), ex: ex, type: 'choice', opts: opts, n: opts.filter(function (o) { return o.right; }).length });
     });
+    delete out.push;
     return { out: out, bad: bad };
   }
 
@@ -98,6 +109,7 @@
       r = { q: String(q.q || q.question || ''), img: q.img || '', type: 'choice', opts: opts, n: opts.filter(function (o) { return o.right; }).length };
     }
     if (q._f) r._f = q._f;
+    if (q.lvl >= 1 && q.lvl <= 3) r.lvl = +q.lvl;
     if (q.special) r.special = true;
     if (q.ex || q.explain) r.ex = String(q.ex || q.explain);
     return r;
@@ -120,6 +132,7 @@
       r = { q: String(q.q).trim(), img: q.img || '', type: 'choice', opts: opts, n: opts.filter(function (o) { return o.right; }).length };
     }
     if (ex) r.ex = ex;
+    if (q.lvl >= 1 && q.lvl <= 3) r.lvl = +q.lvl;
     return r;
   }
   /* Блок «Пояснение» под вердиктом (если в файле был <explain>) */
@@ -140,6 +153,60 @@
     var right = q.opts.map(function (o, i) { return o.right ? i : -1; }).filter(function (i) { return i >= 0; });
     return sel.length === right.length && sel.every(function (i) { return right.indexOf(i) >= 0; });
   }
+
+  /* ---------- Расширение «Платонус» ---------- */
+  function ext() { return !!(SP.settings && SP.settings.get('plExt')); }
+  /* доля балла: (угаданные − лишние) / число верных, не меньше 0 */
+  function partial(q, sel) {
+    if (isKb(q)) return 0;
+    var right = q.opts.filter(function (o) { return o.right; }).length || 1, hit = 0, miss = 0;
+    sel.forEach(function (i) { if (q.opts[i] && q.opts[i].right) hit++; else miss++; });
+    return Math.max(0, Math.min(1, (hit - miss) / right));
+  }
+  /* сколько вариантов можно отметить в вопросе с несколькими ответами (как в Платонусе — 80%) */
+  function cap(q) { return ext() && !isKb(q) && q.n > 1 ? Math.max(q.n, Math.round(q.opts.length * 0.8)) : Infinity; }
+  function stars(q) {
+    var l = q.lvl || 1, s = function (on, t) { return '<span class="pl-star' + (on ? ' on' : '') + '" title="' + esc(SP.t(t)) + '">' + (on ? '★' : '☆') + '</span>'; };
+    return '<span class="pl-stars">' + s(true, 'quiz.lvl1') + s(l >= 2, 'quiz.lvl2') + s(l === 3, 'quiz.lvl3') + '</span>';
+  }
+  /* формулы: MathJax грузится только если включено расширение и в тексте есть формула */
+  var mjWait = null;
+  function math(el) {
+    if (!ext() || !el || !/\\\(|\\\[|\$\$/.test(el.textContent)) return;
+    if (!mjWait) mjWait = new Promise(function (ok, no) {
+      window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]'], ['$$', '$$']] }, svg: { fontCache: 'global' }, startup: { typeset: false } };
+      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js'; s.async = true;
+      s.onload = function () { (window.MathJax.startup && window.MathJax.startup.promise || Promise.resolve()).then(ok); };
+      s.onerror = function () { mjWait = null; s.remove(); no(); };
+      document.head.appendChild(s);
+    });
+    mjWait.then(function () { if (el.isConnected && window.MathJax.typesetPromise) window.MathJax.typesetPromise([el]).catch(function () { }); }, function () { });
+  }
+  /* .mht («Веб-страница в одном файле»): MIME-архив — HTML + картинки */
+  function mhtToText(ab) {
+    var bytes = new Uint8Array(ab), bin = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    var bm = /boundary="?([^"\r\n;]+)"?/i.exec(bin.slice(0, 4000));
+    var parts = bm ? bin.split('--' + bm[1]) : [bin], html = '', cs = 'utf-8', pics = {};
+    var toBytes = function (s) { var u = new Uint8Array(s.length); for (var k = 0; k < s.length; k++) u[k] = s.charCodeAt(k) & 255; return u; };
+    parts.forEach(function (p) {
+      var sp = p.search(/\r?\n\r?\n/); if (sp < 0) return;
+      var head = p.slice(0, sp), body = p.slice(sp).replace(/^\r?\n\r?\n/, '');
+      var type = (/content-type:\s*([^;\r\n]+)/i.exec(head) || [])[1] || '', enc = ((/content-transfer-encoding:\s*([^\r\n]+)/i.exec(head) || [])[1] || '').trim().toLowerCase();
+      var loc = ((/content-location:\s*([^\r\n]+)/i.exec(head) || [])[1] || '').trim();
+      if (/^image\//i.test(type)) { var b = enc === 'base64' ? body.replace(/[^A-Za-z0-9+\/=]/g, '') : btoa(body); if (loc) pics[loc.split(/[\/\\]/).pop().toLowerCase()] = 'data:' + type.trim() + ';base64,' + b; return; }
+      if (!/text\/html/i.test(type) || html) return;
+      cs = ((/charset="?([^";\r\n]+)/i.exec(head) || [])[1] || 'utf-8').trim();
+      var raw = enc === 'base64' ? atob(body.replace(/[^A-Za-z0-9+\/=]/g, '')) : enc === 'quoted-printable' ? body.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); }) : body;
+      try { html = new TextDecoder(cs).decode(toBytes(raw)); } catch (e) { html = new TextDecoder('utf-8').decode(toBytes(raw)); }
+    });
+    if (!html) return '';
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    [].forEach.call(doc.querySelectorAll('style,script,head,title,xml'), function (n) { n.remove(); });
+    [].forEach.call(doc.querySelectorAll('img'), function (im) { var f = (im.getAttribute('src') || '').split(/[\/\\]/).pop().toLowerCase(); im.setAttribute('src', pics[f] || ''); });
+    return docxToText(doc.body.innerHTML).replace(/\u00a0/g, ' ');
+  }
+  function accept() { return '.txt,.doc,.docx,.json' + (ext() ? ',.mht,.mhtml' : ''); }
 
   /* ---------- Чтение файлов ---------- */
   /* Картинки и таблицы из Word. В тексте картинка временно стоит меткой \u0002адрес\u0003; потом метка
@@ -265,8 +332,9 @@
   function docBinaryText(bytes) {
     var cf = null, t = '';
     try { cf = cfbStreams(bytes); t = docPieceText(cf); } catch (e) { t = ''; }
-    if (t.indexOf('<question>') < 0) return '';
-    t = t.slice(t.indexOf('<question>'));
+    var qi = t.search(/<question[123]?>/i);
+    if (qi < 0) return '';
+    t = t.slice(qi);
     /* поля Word: «\x13 код \x14 результат \x15» — код (например HYPERLINK "…") убираем, результат оставляем */
     t = t.replace(/\x13[^\x13\x14\x15]*\x14/g, '').replace(/\x13[^\x13\x15]*\x15/g, '').replace(/[\x13\x15]/g, '');
     /* таблицы → картинка */
@@ -291,11 +359,12 @@
       });
     }
     if (/\.txt$/.test(name)) return f.text();
+    if (/\.mht(ml)?$/.test(name) && ext()) return f.arrayBuffer().then(mhtToText);
     if (/\.doc$/.test(name)) {
       return f.arrayBuffer().then(function (ab) {
         var bytes = new Uint8Array(ab), t = '';
         try { t = new TextDecoder('utf-8', { fatal: false }).decode(bytes); } catch (e) { /* ничего */ }
-        if (t.indexOf('<question>') < 0) try { t = new TextDecoder('windows-1251', { fatal: false }).decode(bytes); } catch (e) { /* ничего */ }
+        if (!/<question[123]?>/i.test(t)) try { t = new TextDecoder('windows-1251', { fatal: false }).decode(bytes); } catch (e) { /* ничего */ }
         if (/^\s*\{\\rtf/i.test(t)) return t.replace(/\\par[d]?/gi, '\n').replace(/\\'[0-9a-f]{2}/gi, '').replace(/\\[a-z]+\d* ?/gi, '').replace(/[{}]/g, '');
         /* настоящий старый Word: текст в UTF-16 + картинки внутри файла */
         if (bytes[0] === 0xD0 && bytes[1] === 0xCF) { var d = docBinaryText(bytes); if (d) return d; }
@@ -323,7 +392,7 @@
   /* ---------- Экспорт ---------- */
   /* withEx — дописать пояснение <explain> (StudyPlay его понимает, Платонус — нет) */
   function fmtQ(q, withImg, withEx) {
-    var s = '<question>' + String(q.q).trim() + '\n', ex = withEx && String(q.ex || '').trim() ? '\n<explain>' + String(q.ex).trim() : '';
+    var s = '<question' + (ext() && q.lvl ? q.lvl : '') + '>' + String(q.q).trim() + '\n', ex = withEx && String(q.ex || '').trim() ? '\n<explain>' + String(q.ex).trim() : '';
     if (withImg && q.img) s += '<question_image>' + q.img + '</question_image>\n';
     if (isKb(q)) return s + '<variant_keyboard>' + String(q.answer).trim() + ex;
     return s + q.opts.filter(function (o) { return String(o.t).trim(); }).map(function (o) { return (o.right ? '<variantright>' : '<variant>') + String(o.t).trim() + (withImg && o.img ? '<variant_image>' + o.img + '</variant_image>' : ''); }).join('\n') + ex;
@@ -371,6 +440,7 @@
   SP.testEngine = {
     parse: parse, normalizeQ: normalizeQ, problem: problem, serializeQ: serializeQ, isKb: isKb, isSpecial: isSpecial,
     qid: qid, checkKeyboard: checkKeyboard, checkChoice: checkChoice,
+    ext: ext, partial: partial, cap: cap, stars: stars, math: math, accept: accept,
     readFile: readFile, readTextDocument: readTextDocument, validateFile: validateFile,
     buildText: buildText, fmtQ: fmtQ, makeDocRtf: makeDocRtf, mkDocx: mkDocx,
     richHtml: richHtml, img: img, explainHtml: explainHtml, translateQ: translateQ, translateFallback: translateFallback,

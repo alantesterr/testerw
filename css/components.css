@@ -420,3 +420,8 @@ html.modal-open { overflow: hidden; }   /* только html: если обре�
 .q-explain-h { display: flex; align-items: center; gap: .4rem; margin-bottom: .3rem; color: var(--text-2); }
 .q-explain-h svg { width: 1em; height: 1em; }
 .dq-ex { margin-top: .5rem; font-size: .92em; }
+
+/* Расширение «Платонус»: звёзды сложности и таблица итога */
+.pl-stars { display: inline-flex; gap: 2px; font-size: 18px; line-height: 1; color: #FABA03; }
+.pl-star:not(.on) { opacity: .55; }
+.pl-res th, .pl-res td { text-align: center; vertical-align: middle; }

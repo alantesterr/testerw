@@ -335,7 +335,7 @@
   }
 
   function pickFiles(s, key) {
-    var inp = SP.el('<input type="file" multiple hidden' + (key === 'tests' ? ' accept=".txt,.doc,.docx,.json"' : '') + '>');
+    var inp = SP.el('<input type="file" multiple hidden' + (key === 'tests' ? ' accept="' + SP.testEngine.accept() + '"' : '') + '>');
     document.body.appendChild(inp);
     inp.onchange = function () {
       var files = Array.prototype.slice.call(inp.files); inp.remove();

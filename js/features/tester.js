@@ -21,7 +21,7 @@
         '<a class="btn" href="#/designer">' + SP.icon('square-pen') + '<span>' + esc(SP.t('tester.editQuestions')) + '</span></a>'
     });
     /* Шаг 1 — файлы */
-    html += '<section class="card drop-card" id="tDrop"><div class="card-head"><div><div class="card-title">' + SP.icon('upload') + esc(SP.t('tester.step1')) + '</div><div class="card-sub">' + esc(SP.t('tester.formats')) + '</div></div>' +
+    html += '<section class="card drop-card" id="tDrop"><div class="card-head"><div><div class="card-title">' + SP.icon('upload') + esc(SP.t('tester.step1')) + '</div><div class="card-sub">' + esc(SP.t(SP.testEngine.ext() ? 'tester.formatsPl' : 'tester.formats')) + '</div></div>' +
       '<span class="badge">' + esc(SP.t('tester.filesOf', { n: st.files.length, max: SP.bank.MAX })) + '</span></div>' +
       '<div class="drop-zone"><div class="drop-inner">' + SP.icon('file-text', 'ic-xl') + '<p class="small muted">' + esc(SP.t('tester.dropHint')) + '</p>' +
       '<div class="row t-pick-row"><button type="button" class="btn btn-primary" id="tPick"' + (full ? ' disabled' : '') + '>' + SP.icon('upload') + '<span>' + esc(full ? SP.t('tester.limit', { max: SP.bank.MAX }) : st.files.length ? SP.t('tester.addMore') : SP.t('tester.pick')) + '</span></button>' +
@@ -49,7 +49,7 @@
   function wire() {
     var $ = function (s) { return SP.$(s, root); };
     var pick = function () {
-      var inp = SP.el('<input type="file" multiple accept=".txt,.doc,.docx,.json" hidden>'); document.body.appendChild(inp);
+      var inp = SP.el('<input type="file" multiple accept="' + SP.testEngine.accept() + '" hidden>'); document.body.appendChild(inp);
       inp.onchange = function () { var l = Array.prototype.slice.call(inp.files); inp.remove(); if (l.length) ingest(l); };
       inp.click();
     };

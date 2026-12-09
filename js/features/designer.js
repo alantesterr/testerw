@@ -222,7 +222,7 @@
     var m = SP.modal({
       title: SP.t('designer.importTitle'), size: 'lg',
       body: '<p class="small muted">' + esc(SP.t('designer.importHint')) + '</p>' +
-        '<div class="field"><label class="label" for="imFile">' + esc(SP.t('designer.importFile')) + '</label><input class="input" type="file" id="imFile" accept=".doc,.docx,.txt,.json"></div>' +
+        '<div class="field"><label class="label" for="imFile">' + esc(SP.t('designer.importFile')) + '</label><input class="input" type="file" id="imFile" accept="' + E.accept() + '"></div>' +
         '<div class="field"><label class="label" for="imPaste">' + esc(SP.t('designer.importPaste')) + '</label><textarea class="textarea mono small" id="imPaste" rows="6" placeholder="&lt;question&gt;…\n&lt;variant&gt;…\n&lt;variantright&gt;…"></textarea>' +
         '<div class="row"><button type="button" class="btn btn-sm" id="imRead">' + SP.icon('scan-search') + '<span>' + esc(SP.t('designer.importRead')) + '</span></button></div></div>' +
         '<div id="imRes" aria-live="polite"></div>',

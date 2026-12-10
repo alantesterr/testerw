@@ -145,8 +145,8 @@
         e.preventDefault();
         var gi = SP.$('#suGroup', root), group = SP.group.format(gi.value);
         if (group && !SP.group.valid(group)) { SP.$('#suGroupErr', root).textContent = SP.t('group.invalid'); gi.setAttribute('aria-invalid', 'true'); gi.focus(); return; }
-        var gr = SP.groups.resolve(group), fm = this;
-        if (!(gr && gr.guest) && window.Gate406 && !Gate406.ok()) { Gate406.ask(function () { fm.onsubmit(e); }); return; }
+        /* 10.12.2026: пароль администрации («Ошибка 406») при входе в группу больше не спрашивается.
+           Чтобы вернуть: if (!(SP.groups.resolve(group) || {}).guest && window.Gate406 && !Gate406.ok()) { Gate406.ask(...); return; } */
         state = { mode: 'local', user: { group: group } };
         /* логин и пароль Platonus — по желанию, только на этом устройстве (для автообновления оценок) */
         var lg = SP.$('#suLogin', root).value.trim(), pw = SP.$('#suPw', root).value;

@@ -733,7 +733,7 @@ if ($Auto) {
             $fr = Fetch-CourseFiles $who.login $who.pw ([Action[string]]{ param($t) })
             Start-Process explorer.exe "/select,`"$($fr.Dir)`""
             $mb = [math]::Round($fr.Size / 1MB, 1)
-            [Windows.Forms.MessageBox]::Show($top0, "Готово: $($fr.Files) файлов ($mb МБ) по $($fr.Subjects) предметам. Одинаковых файлов убрано: $($fr.Refs - $fr.Files)." + $(if ($fr.Failed) { " Не скачалось: $($fr.Failed)." } else { '' }) + (Files-News $fr) + "`n`nНа сайте: Папки → «Файлы Platonus» → «Проверить папку» (папка «Файлы курсов» выделена в проводнике).", 'StudyPlay', 'OK', 'Information') | Out-Null
+            [Windows.Forms.MessageBox]::Show($top0, "Готово: $($fr.Files) файлов ($mb МБ) по $($fr.Subjects) предметам. Одинаковых файлов убрано: $($fr.Refs - $fr.Files)." + $(if ($fr.Failed) { " Не скачалось: $($fr.Failed)." } else { '' }) + (Files-News $fr) + "`n`nНа сайте: Настройки → Мои данные → «Файлы Platonus» → «Проверить папку» (папка «Файлы курсов» выделена в проводнике).", 'StudyPlay', 'OK', 'Information') | Out-Null
         } catch {
             [Windows.Forms.MessageBox]::Show($top0, "Не удалось скачать файлы курсов: $(Friendly $_.Exception.Message 'pl')", 'StudyPlay', 'OK', 'Warning') | Out-Null
         }
@@ -1021,7 +1021,7 @@ $btnFiles.Add_Click({
     try {
         $fr = Fetch-CourseFiles $cr.pl.login $cr.pl.pw $setStatus
         Save-Ui; Files-Done $fr
-        [Windows.Forms.MessageBox]::Show("Готово: $($fr.Files) файлов по $($fr.Subjects) предметам." + (Files-News $fr) + "`n`nНа сайте: раздел «Файлы Platonus» → «Проверить папку» (или «Загрузить папку» → папка «Файлы курсов» рядом с программой).", 'StudyPlay', 'OK', 'Information') | Out-Null
+        [Windows.Forms.MessageBox]::Show("Готово: $($fr.Files) файлов по $($fr.Subjects) предметам." + (Files-News $fr) + "`n`nНа сайте: Настройки → Мои данные → «Файлы Platonus» → «Проверить папку» (или «Загрузить папку» → папка «Файлы курсов» рядом с программой).", 'StudyPlay', 'OK', 'Information') | Out-Null
     } catch {
         [Windows.Forms.MessageBox]::Show("Не удалось скачать файлы курсов: $(Friendly $_.Exception.Message 'pl')", 'StudyPlay', 'OK', 'Warning') | Out-Null
         $lblStatus.Text = 'Файлы курсов не скачались.'

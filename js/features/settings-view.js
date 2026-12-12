@@ -111,6 +111,10 @@
       (d.own ? setRow(SP.t('settings.dropOwn'), esc(SP.t('settings.dropOwnHint')), '<button type="button" class="btn btn-danger-outline" id="sDropOwn">' + SP.icon('undo-2') + '<span>' + esc(SP.t('settings.dropOwnBtn')) + '</span></button>') : '') +
       /* папки курса, которые студент убрал у себя: телефон помнит только их названия, чтобы они не вернулись при обновлении */
       (Object.keys(d.removed || {}).length ? setRow(SP.t('settings.removedFolders', { n: Object.keys(d.removed).length }), esc(SP.t('settings.removedFoldersHint')), '<button type="button" class="btn" id="sRestoreRm">' + SP.icon('undo-2') + '<span>' + esc(SP.t('subjects.restoreRemoved')) + '</span></button>') : '') + '</div>' +
+      /* Файлы из учебной аудитории Platonus: скачать программой, разложить по папкам, залить группе (#/platonus) */
+      (SP.plFiles ? '<div class="set-group"><div class="section-title">Platonus</div>' +
+        setRow(SP.t('plf.viewTitle'), esc(SP.plFiles.total() ? SP.t('plf.nFiles', { n: SP.plFiles.total() }) + (SP.plFiles.fresh() ? ' · ' + SP.t('plf.newShort', { n: SP.plFiles.fresh() }) : '') : SP.t('plf.settingsHint')),
+          '<a class="btn btn-primary" href="#/platonus">' + SP.icon('graduation-cap') + '<span>' + esc(SP.t('common.open')) + '</span></a>') + '</div>' : '') +
       '<div class="set-group"><div class="section-title">' + esc(SP.t('settings.backup')) + '</div>' +
       setRow(SP.t('settings.export'), esc(SP.t('settings.exportHint')), '<button type="button" class="btn" id="sExport">' + SP.icon('download') + '<span>' + esc(SP.t('settings.exportBtn')) + '</span></button>') +
       setRow(SP.t('settings.import'), esc(SP.t('settings.importHint')), '<button type="button" class="btn" id="sImport">' + SP.icon('upload') + '<span>' + esc(SP.t('settings.importBtn')) + '</span></button>') +

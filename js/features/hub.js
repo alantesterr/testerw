@@ -35,7 +35,9 @@
   }
   var data = normalize(SP.store.get(SP.gkey(STORE), null));
 
-  var hasOwn = function (s) { return (s.materials || []).length || (s.tests || []).length || String(s.notes || '').trim(); };
+  /* своё в папке — только то, что добавил сам студент (файлы курса base не считаются) */
+  var mine = function (f) { return !f.base; };
+  var hasOwn = function (s) { return (s.materials || []).filter(mine).length || (s.tests || []).filter(mine).length || String(s.notes || '').trim(); };
   function persistView() {
     return {
       version: 2, updatedAt: data.updatedAt, own: data.own, pins: data.pins, order: data.order, hidden: data.hidden, removed: data.removed, pref: data.pref, shared: [],
@@ -190,7 +192,9 @@
       s.materials = (s.materials || []).filter(function (f) { return !f.base; });
       s.tests = (s.tests || []).filter(function (f) { return !f.base; });
     });
-    data.subjects = data.subjects.filter(function (s) { return !s.base || hasOwn(s); });
+    /* папка курса (id «base-…»), сохранённая раньше как своя, но без своего содержимого — убираем:
+       если курс её ещё содержит, applyLayers создаст её заново (тот же id), если нет (как «Экзамен») — пропадёт */
+    data.subjects = data.subjects.filter(function (s) { return (!s.base && String(s.id).indexOf('base-') !== 0) || hasOwn(s); });
   }
   function ensureSubject(bs, tag) {
     if (!bs || !bs.name) return null;

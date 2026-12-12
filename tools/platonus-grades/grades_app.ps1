@@ -215,7 +215,16 @@ function Safe-FileName($n) {
     if ($n.Length -gt 120) { $ext = [IO.Path]::GetExtension($n); $n = $n.Substring(0, 120 - $ext.Length).TrimEnd() + $ext }
     $n
 }
-function Get-AuthJson($url) { (Get-Text $url) | ConvertFrom-Json }
+function Get-AuthJson($url) { Parse-Json (Get-Text $url) }
+# ConvertFrom-Json в Windows PowerShell 5.1 падает на больших ответах и на ключах, которые отличаются
+# только регистром букв; тогда разбираем запасным способом (словари — к ним тоже можно обращаться через точку)
+function Parse-Json($text) {
+    try { return ($text | ConvertFrom-Json) } catch {
+        Add-Type -AssemblyName System.Web.Extensions
+        $js = New-Object Web.Script.Serialization.JavaScriptSerializer; $js.MaxJsonLength = [int]::MaxValue; $js.RecursionLimit = 200
+        return $js.DeserializeObject($text)
+    }
+}
 function Post-AuthJson($url, $obj) {
     $bytes = [Text.Encoding]::UTF8.GetBytes(($obj | ConvertTo-Json -Compress))
     $r = Invoke-WebRequest -UseBasicParsing -WebSession $script:Web -Method Post -Uri $url -ContentType 'application/json; charset=UTF-8' -Headers $script:Auth -Body $bytes
@@ -258,7 +267,7 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
     $rooms = @((Post-AuthJson "$Base/rest/study_room/list/ru" @{ year = [int]$year; term = [int]$term; groupTypeID = 0 }).list)
 
     # 1. все ссылки на файлы: предмет + раздел
-    $refs = @(); $subjects = [ordered]@{}; $i = 0
+    $refs = @(); $subjects = [ordered]@{}; $i = 0; $roomErrors = @()
     foreach ($r in $rooms) {
         $i++; $status.Invoke("Учебная аудитория: предметы ($i из $($rooms.Count))...")
         $subj = Clean-Name $r.attributes.subject
@@ -266,8 +275,10 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
         $sec = Section-Name $r.attributes.groupType
         if (-not $subjects.Contains($subj)) { $subjects[$subj] = [ordered]@{ name = $subj; code = $code; sections = @() } }
         $so = $subjects[$subj]; if (@($so['sections']) -notcontains $sec) { $so['sections'] = @($so['sections']) + $sec }
-        try { $info = Get-AuthJson "$Base/rest/study_room/roomInfo/$($r.roomID)/1" } catch { continue }
-        foreach ($f in @(Room-Files $info)) { $f.subject = $subj; $f.section = $sec; $refs += $f }
+        try {
+            $info = Get-AuthJson "$Base/rest/study_room/roomInfo/$($r.roomID)/1"
+            foreach ($f in @(Room-Files $info)) { $f.subject = $subj; $f.section = $sec; $refs += $f }
+        } catch { $roomErrors += "$subj / $sec`: $($_.Exception.Message)"; continue }
     }
 
     # 2. прошлый раз: что уже скачано (по ссылке) — не качаем заново
@@ -344,9 +355,10 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
         format = 'studyplay-files'; version = 1
         taken = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss'); year = [string]$year; term = [string]$term
         subjects = @($subjects.Values); files = @($list)
-        stats = [ordered]@{ rooms = $rooms.Count; refs = $refs.Count; links = $urls.Count; files = $list.Count; failed = $errors.Count }
+        stats = [ordered]@{ rooms = $rooms.Count; refs = $refs.Count; links = $urls.Count; files = $list.Count; failed = $errors.Count; roomErrors = @($roomErrors | Select-Object -First 5) }
     }
     [IO.File]::WriteAllText($prevPath, ($index | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
+    if ($rooms.Count -and -not $refs.Count -and $roomErrors.Count) { throw "Не удалось открыть учебные аудитории: $($roomErrors[0])" }
     [pscustomobject]@{ Dir = $FilesDir; Files = $list.Count; Refs = $refs.Count; Subjects = $subjects.Count; Failed = $errors.Count; Size = $total }
 }
 

@@ -24,3 +24,6 @@ last-run.txt
 last-run-tt.txt
 timetable-test.json
 calendar.json
+
+# Program «Moi ocenki»: skachannye faily kursov (Platonus)
+tools/platonus-grades/Файлы курсов/

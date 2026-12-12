@@ -221,6 +221,9 @@
       else if (own.some(function (x) { return x.name === bf.name; })) return;
       var item = isLink ? { id: 'base:' + normUrl(bf.url), kind: 'link', name: bf.name, url: normUrl(bf.url), note: bf.note || '', base: true }
         : { id: 'base:' + (bf.path || bf.name), name: bf.name, path: bf.path, type: bf.type || '', size: bf.size || 0, base: true };
+      /* файлы из учебной аудитории Platonus (js/features/plfiles.js): разделы и отпечаток содержимого */
+      if (!isLink && Array.isArray(bf.sections) && bf.sections.length) item.sections = bf.sections;
+      if (!isLink && bf.sha256) item.sha256 = bf.sha256;
       var mp = isTest ? bt : bm; if (!mp.has(m.id)) mp.set(m.id, []); mp.get(m.id).push(item);
     });
     data.subjects.forEach(function (s) {

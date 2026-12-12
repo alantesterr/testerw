@@ -115,12 +115,15 @@
     /* «Карточки» (устные вопросы) — только если разработчик добавил их в папку (js/features/cards.js) */
     var cards = s.cards || [];
     if (tab === 'cards' && !cards.length) tab = 'materials';
-    h += '<div class="tabs sj-tabs" role="tablist">' + tabBtn('materials', 'folder-open', SP.t('sj.files'), mats.length) + tabBtn('tests', 'list-checks', SP.t('subjects.tests'), tests.length) + (cards.length ? tabBtn('cards', 'layers', SP.t('cards.tab'), cards.length) : '') +
+    h += '<div class="tabs sj-tabs" role="tablist">' + tabBtn('materials', 'folder-open', SP.t('sj.files'), mats.length + (SP.plFiles ? SP.plFiles.count(s) : 0)) + tabBtn('tests', 'list-checks', SP.t('subjects.tests'), tests.length) + (cards.length ? tabBtn('cards', 'layers', SP.t('cards.tab'), cards.length) : '') +
       '</div><div class="sj-tab" role="tabpanel">';
     if (tab === 'materials') {
       h += '<div class="row sj-tab-acts"><button type="button" class="btn btn-sm" id="sjUpMat">' + SP.icon('upload', 'ic-sm') + '<span>' + esc(SP.t('sj.upload')) + '</span></button>' +
-        '<button type="button" class="btn btn-sm" id="sjAddLink">' + SP.icon('link', 'ic-sm') + '<span>' + esc(SP.t('subjects.addLink')) + '</span></button></div>' +
-        (mats.length ? listHtml(s, 'material') : '<p class="subtle small">' + esc(SP.t('subjects.noMat')) + '</p>');
+        '<button type="button" class="btn btn-sm" id="sjAddLink">' + SP.icon('link', 'ic-sm') + '<span>' + esc(SP.t('subjects.addLink')) + '</span></button>' +
+        /* «Из Platonus» — файлы учебной аудитории (js/features/plfiles.js) */
+        (SP.plFiles ? SP.plFiles.actsHtml(s) : '') + '</div>' +
+        (SP.plFiles ? SP.plFiles.folderHtml(s) : '') +
+        (mats.length ? listHtml(s, 'material') : (SP.plFiles && SP.plFiles.count(s) ? '' : '<p class="subtle small">' + esc(SP.t('subjects.noMat')) + '</p>'));
     } else if (tab === 'tests') {
       h += '<div class="row sj-tab-acts"><button type="button" class="btn btn-sm" id="sjUpTest">' + SP.icon('upload', 'ic-sm') + '<span>' + esc(SP.t('sj.upload')) + '</span></button></div>' +
         (tests.length ? listHtml(s, 'test') : '<p class="subtle small">' + esc(SP.t('subjects.noTests')) + '</p>');
@@ -200,7 +203,7 @@
   }
   function row(s, f, i, type, ord) {
     var link = f.kind === 'link', li = link ? linkInfo(f.url) : null, hid = isHidden(f);
-    var meta = link ? li.label + (f.note ? ' · ' + f.note : '') : (f.size ? SP.formatSize(f.size) : '');
+    var meta = link ? li.label + (f.note ? ' · ' + f.note : '') : [f.size ? SP.formatSize(f.size) : '', (f.sections || []).join(', ')].filter(Boolean).join(' · ');
     /* у тестов под названием — сколько вопросов (считается один раз) */
     var qn = type === 'test' && !link ? SP.subjectTests.cached(s.id, i) : null, cntAttr = type === 'test' && !link && qn == null ? ' data-cnt="' + esc(s.id + '|' + i) + '"' : '';
     if (type === 'test' && !link) meta = qn != null ? SP.t('tester.qCount', { n: qn }) : SP.t('tester.srcCounting');
@@ -256,6 +259,7 @@
     var um = q('#sjUpMat'); if (um) um.onclick = function () { pickFiles(s, 'materials'); };
     var ut = q('#sjUpTest'); if (ut) ut.onclick = function () { pickFiles(s, 'tests'); };
     var al = q('#sjAddLink'); if (al) al.onclick = function () { linkEditor(s); };
+    if (SP.plFiles) SP.plFiles.wire(s, root, render);
     var nt = q('#sjNotes');
     if (nt) {
       var st = q('#sjNoteSt');

@@ -5,7 +5,8 @@
 param(
     [string]$TestJournal,   # только для проверки: показать сохранённый journal.json
     [switch]$Auto,          # запуск кнопкой с сайта StudyPlay: получить оценки, отдать сайту и закрыться
-    [switch]$Schedule       # вместе с -Auto: вместо оценок взять расписание с timetable.kgu.kz
+    [switch]$Schedule,      # вместе с -Auto: вместо оценок взять расписание с timetable.kgu.kz
+    [switch]$Files          # вместе с -Auto: скачать файлы курсов из учебной аудитории Platonus
 )
 
 $ErrorActionPreference = 'Stop'
@@ -190,6 +191,163 @@ function Fetch-Grades($login, $password, $status) {
         catch { $marks[[string]$subj.subjectID] = @() }
     }
     Build-Result $subjects $marks $year $term
+}
+
+# ---------- Учебная аудитория: файлы курсов текущего семестра ----------
+# Platonus → «Учебная аудитория»: у каждого предмета отдельные аудитории для лекций, практики,
+# лабораторных и СРС. В них часто лежат одни и те же файлы. Программа скачивает всё,
+# сравнивает файлы по содержимому (SHA-256) и хранит одинаковые один раз, с пометкой, в каких разделах файл лежит.
+# Результат — папка «Файлы курсов» рядом с программой: <Предмет>\<файл> и список studyplay-files.json.
+# На сайте: Папки → предмет → Файлы → «Файлы из Platonus» → выбрать эту папку.
+$FilesDir = Join-Path $Here 'Файлы курсов'
+$FilesIndexName = 'studyplay-files.json'
+function Section-Name($t) {
+    $t = [string]$t
+    if ($t -match '^Лекц') { return 'Лекции' }
+    if ($t -match '^Практики') { return 'Практика' }
+    if ($t -match '^Лаборат') { return 'Лабораторные' }
+    if ($t -match '^Самостоят') { return 'СРС' }
+    $t
+}
+function Safe-FileName($n) {
+    $n = ([string]$n -replace '[\\/:*?"<>|\x00-\x1f]+', '_').Trim().TrimEnd('.', ' ')
+    if (-not $n) { $n = 'file' }
+    if ($n.Length -gt 120) { $ext = [IO.Path]::GetExtension($n); $n = $n.Substring(0, 120 - $ext.Length).TrimEnd() + $ext }
+    $n
+}
+function Get-AuthJson($url) { (Get-Text $url) | ConvertFrom-Json }
+function Post-AuthJson($url, $obj) {
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($obj | ConvertTo-Json -Compress))
+    $r = Invoke-WebRequest -UseBasicParsing -WebSession $script:Web -Method Post -Uri $url -ContentType 'application/json; charset=UTF-8' -Headers $script:Auth -Body $bytes
+    (Read-Utf8 $r) | ConvertFrom-Json
+}
+# Ссылки на файлы одной аудитории: УМК преподавателя, ресурсы учебных кейсов, файлы силлабуса
+function Room-Files($info) {
+    $out = @()
+    foreach ($u in @($info.umk)) {
+        if (-not $u) { continue }
+        $url = if ($u.tutorFileUUID) { "/upload?uuidFileId=$($u.tutorFileUUID)" } elseif ($u.tutorFileID) { "/umk?id=$($u.tutorFileID)&download=true" } else { $null }
+        if ($url) { $out += @{ url = $url; name = [string]$u.fileName; title = [string]$u.name; tutor = [string]$u.tutorName } }
+    }
+    foreach ($c in @($info.cases)) {
+        if (-not $c) { continue }
+        foreach ($x in @($c.resources) + @($c.lectures)) {
+            if (-not $x -or -not $x.uuidFileId) { continue }
+            $out += @{ url = "/upload?uuidFileId=$($x.uuidFileId)"; name = [string]$x.fileName; title = [string]$x.name; tutor = '' }
+        }
+    }
+    foreach ($x in @($info.brief.syllabusFiles)) {
+        if (-not $x) { continue }
+        $uu = if ($x.uuidFileId) { $x.uuidFileId } elseif ($x.fileUUID) { $x.fileUUID } else { $null }
+        if ($uu) { $out += @{ url = "/upload?uuidFileId=$uu"; name = [string]$(if ($x.fileName) { $x.fileName } else { $x.name }); title = 'Силлабус'; tutor = '' } }
+    }
+    $out
+}
+function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
+    if (-not ($Reuse -and $script:Auth)) {
+        $left = Cooldown-Left
+        if ($left -gt 0) { throw "Откат: ещё $left сек. Входить в Platonus можно не чаще раза в минуту — это защита от блокировки." }
+        Mark-Run
+        $status.Invoke('Вход на platonus.kgu.kz...')
+        Login-Platonus $login $password
+    }
+    $status.Invoke('Учебная аудитория: текущий семестр...')
+    $year = (Get-AuthJson "$Base/rest/common/currentStudyYear").currentYear
+    $term = (Get-AuthJson "$Base/rest/common/currentTerm/ru").currentTerm
+    if (-not $year -or -not $term) { throw 'Не удалось узнать текущий учебный год и семестр.' }
+    $rooms = @((Post-AuthJson "$Base/rest/study_room/list/ru" @{ year = [int]$year; term = [int]$term; groupTypeID = 0 }).list)
+
+    # 1. все ссылки на файлы: предмет + раздел
+    $refs = @(); $subjects = [ordered]@{}; $i = 0
+    foreach ($r in $rooms) {
+        $i++; $status.Invoke("Учебная аудитория: предметы ($i из $($rooms.Count))...")
+        $subj = Clean-Name $r.attributes.subject
+        $code = [regex]::Match([string]$r.attributes.subject, '\((_[^)]*)\)\s*$').Groups[1].Value
+        $sec = Section-Name $r.attributes.groupType
+        if (-not $subjects.Contains($subj)) { $subjects[$subj] = [ordered]@{ name = $subj; code = $code; sections = @() } }
+        $so = $subjects[$subj]; if (@($so['sections']) -notcontains $sec) { $so['sections'] = @($so['sections']) + $sec }
+        try { $info = Get-AuthJson "$Base/rest/study_room/roomInfo/$($r.roomID)/1" } catch { continue }
+        foreach ($f in @(Room-Files $info)) { $f.subject = $subj; $f.section = $sec; $refs += $f }
+    }
+
+    # 2. прошлый раз: что уже скачано (по ссылке) — не качаем заново
+    if (-not (Test-Path $FilesDir)) { New-Item -ItemType Directory -Path $FilesDir | Out-Null }
+    $tmp = Join-Path $FilesDir '.tmp'
+    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    New-Item -ItemType Directory -Path $tmp | Out-Null
+    $prev = $null; $prevPath = Join-Path $FilesDir $FilesIndexName
+    if (Test-Path $prevPath) { try { $prev = [IO.File]::ReadAllText($prevPath, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch {} }
+    $cache = @{}
+    foreach ($pf in @($prev.files)) {
+        if (-not $pf) { continue }
+        $full = Join-Path $FilesDir ($pf.path -replace '/', '\')
+        if (Test-Path -LiteralPath $full) { foreach ($u in @($pf.src)) { $cache[[string]$u] = @{ hash = [string]$pf.sha256; full = $full } } }
+    }
+
+    # 3. каждую ссылку — один раз; содержимое → SHA-256; одинаковое содержимое = один файл
+    $urls = @($refs | ForEach-Object { $_.url } | Select-Object -Unique)
+    $hashOf = @{}; $staged = @{}; $errors = @(); $i = 0
+    foreach ($u in $urls) {
+        $i++; $status.Invoke("Скачиваю файлы ($i из $($urls.Count))...")
+        $c = $cache[$u]
+        if ($c -and $c.hash) {
+            $hashOf[$u] = $c.hash
+            if (-not $staged[$c.hash]) { $dst = Join-Path $tmp $c.hash; Copy-Item -LiteralPath $c.full -Destination $dst; $staged[$c.hash] = $dst }
+            continue
+        }
+        $dst = Join-Path $tmp ('dl-' + $i)
+        $ok = $false
+        for ($try = 0; $try -lt 3 -and -not $ok; $try++) {
+            try { Invoke-WebRequest -UseBasicParsing -WebSession $script:Web -Headers $script:Auth -Uri ($Base + $u) -OutFile $dst; $ok = $true }
+            catch { Start-Sleep -Milliseconds 800 }
+        }
+        if (-not $ok) { $errors += $u; continue }
+        $h = (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash.ToLower()
+        $hashOf[$u] = $h
+        if ($staged[$h]) { Remove-Item -LiteralPath $dst -Force } else { $final = Join-Path $tmp $h; Move-Item -LiteralPath $dst -Destination $final; $staged[$h] = $final }
+    }
+
+    # 4. файлы по предметам: один файл = предмет + содержимое; разделы и названия собираем вместе
+    $files = [ordered]@{}
+    foreach ($f in $refs) {
+        $h = $hashOf[$f.url]; if (-not $h) { continue }
+        $k = $f.subject + '|' + $h
+        if (-not $files.Contains($k)) { $files[$k] = [ordered]@{ subject = $f.subject; name = $f.name; sha256 = $h; sections = @(); titles = @(); tutors = @(); src = @() } }
+        $e = $files[$k]
+        if (@($e['sections']) -notcontains $f.section) { $e['sections'] = @($e['sections']) + $f.section }
+        if ($f.title -and @($e['titles']) -notcontains $f.title) { $e['titles'] = @($e['titles']) + $f.title }
+        if ($f.tutor -and @($e['tutors']) -notcontains $f.tutor) { $e['tutors'] = @($e['tutors']) + $f.tutor }
+        if (@($e['src']) -notcontains $f.url) { $e['src'] = @($e['src']) + $f.url }
+    }
+
+    # 5. старые файлы программы убираем, новые раскладываем: <Предмет>\<имя>; разные файлы с одним именем — «имя (2)»
+    foreach ($pf in @($prev.files)) { if ($pf -and $pf.path) { $full = Join-Path $FilesDir ($pf.path -replace '/', '\'); if (Test-Path -LiteralPath $full) { Remove-Item -LiteralPath $full -Force } } }
+    $used = @{}; $list = @()
+    foreach ($e in $files.Values) {
+        $dir = Safe-FileName $e.subject
+        $nm = Safe-FileName $e.name
+        $base = [IO.Path]::GetFileNameWithoutExtension($nm); $ext = [IO.Path]::GetExtension($nm); $n = 1
+        while ($used[($dir + '/' + $nm).ToLower()]) { $n++; $nm = "$base ($n)$ext" }
+        $used[($dir + '/' + $nm).ToLower()] = 1
+        $full = Join-Path (Join-Path $FilesDir $dir) $nm
+        if (-not (Test-Path -LiteralPath (Split-Path $full))) { New-Item -ItemType Directory -Path (Split-Path $full) | Out-Null }
+        Copy-Item -LiteralPath $staged[$e.sha256] -Destination $full -Force
+        $e['name'] = $nm; $e['path'] = "$dir/$nm"; $e['size'] = (Get-Item -LiteralPath $full).Length
+        $list += $e
+    }
+    $total = [long]0; foreach ($e in $list) { $total += [long]$e['size'] }
+    Remove-Item $tmp -Recurse -Force
+    # пустые папки предметов (файлы оттуда убрали) — удаляем
+    foreach ($d in @(Get-ChildItem -LiteralPath $FilesDir -Directory)) { if (-not (Get-ChildItem -LiteralPath $d.FullName -Force)) { Remove-Item -LiteralPath $d.FullName } }
+
+    $index = [ordered]@{
+        format = 'studyplay-files'; version = 1
+        taken = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss'); year = [string]$year; term = [string]$term
+        subjects = @($subjects.Values); files = @($list)
+        stats = [ordered]@{ rooms = $rooms.Count; refs = $refs.Count; links = $urls.Count; files = $list.Count; failed = $errors.Count }
+    }
+    [IO.File]::WriteAllText($prevPath, ($index | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
+    [pscustomobject]@{ Dir = $FilesDir; Files = $list.Count; Refs = $refs.Count; Subjects = $subjects.Count; Failed = $errors.Count; Size = $total }
 }
 
 # ---------- академический календарь (platonus.kgu.kz/calendarview) ----------
@@ -495,6 +653,24 @@ if ($Auto) {
     $c0 = Load-Config; $cr0 = Get-Creds $c0
     $top0 = New-Object Windows.Forms.Form; $top0.TopMost = $true   # чтобы сообщения не прятались за браузер
     $who = if ($Schedule) { $cr0.tt } else { $cr0.pl }
+    if ($Files -and $who.login -and $who.pw) {
+        # кнопка «Скачать из Platonus» на сайте: файлы — в папку, потом показать её
+        $left = Cooldown-Left
+        if ($left -gt 0) { [Windows.Forms.MessageBox]::Show($top0, "Подождите $left сек: входить в Platonus можно не чаще раза в минуту.", 'StudyPlay', 'OK', 'Information') | Out-Null; return }
+        try {
+            $fr = Fetch-CourseFiles $who.login $who.pw ([Action[string]]{ param($t) })
+            Start-Process explorer.exe "/select,`"$($fr.Dir)`""
+            $mb = [math]::Round($fr.Size / 1MB, 1)
+            [Windows.Forms.MessageBox]::Show($top0, "Готово: $($fr.Files) файлов ($mb МБ) по $($fr.Subjects) предметам. Одинаковых файлов убрано: $($fr.Refs - $fr.Files)." + $(if ($fr.Failed) { " Не скачалось: $($fr.Failed)." } else { '' }) + "`n`nНа сайте нажмите «Загрузить папку» и выберите папку «Файлы курсов» (она выделена в проводнике).", 'StudyPlay', 'OK', 'Information') | Out-Null
+        } catch {
+            [Windows.Forms.MessageBox]::Show($top0, "Не удалось скачать файлы курсов: $(Friendly $_.Exception.Message 'pl')", 'StudyPlay', 'OK', 'Warning') | Out-Null
+        }
+        return
+    }
+    if ($Files) {
+        [Windows.Forms.MessageBox]::Show($top0, 'Сначала откройте программу (StudyPlay.vbs), введите логин и пароль от Platonus и отметьте «Запомнить пароль».', 'StudyPlay', 'OK', 'Information') | Out-Null
+        return
+    }
     if ($who.login -and $who.pw) {
         if ((Cooldown-Left $(if ($Schedule) { $ttLastPath } else { $lastPath })) -gt 0) { return }   # откат ещё идёт — сайт попробует позже
         try {
@@ -584,8 +760,11 @@ $grpLink.Tag.Controls.AddRange(@($rl1, $rl2, $lblLinkHint))
 $act = New-Object Windows.Forms.FlowLayoutPanel; $act.Dock = 'Top'; $act.Height = 46; $act.WrapContents = $false; $act.Padding = New-Object Windows.Forms.Padding(8, 8, 8, 0)
 $btnFetch = New-Btn 'Получить всё (оценки + расписание)'
 $btnFetch.BackColor = $blue; $btnFetch.ForeColor = [Drawing.Color]::White; $btnFetch.FlatStyle = 'Flat'
+$cbFiles = New-Object Windows.Forms.CheckBox; $cbFiles.Text = '+ файлы курсов'; $cbFiles.AutoSize = $true; $cbFiles.Margin = New-Object Windows.Forms.Padding(10, 7, 0, 0)
+$cbFiles.Checked = [bool]$cfg.withFiles
+$btnFiles = New-Btn 'Только файлы курсов'
 $lblStatus = New-Label 'Введите логин и пароль и нажмите «Получить всё».'; $lblStatus.Margin = New-Object Windows.Forms.Padding(12, 7, 0, 0)
-$act.Controls.AddRange(@($btnFetch, $lblStatus))
+$act.Controls.AddRange(@($btnFetch, $cbFiles, $btnFiles, $lblStatus))
 
 # --- нижняя панель ---
 $bottom = New-Object Windows.Forms.FlowLayoutPanel
@@ -594,7 +773,8 @@ $btnSP   = New-Btn 'Файл для StudyPlay' $false
 $btnSave = New-Btn 'Сохранить в Excel' $false
 $btnCopy = New-Btn 'Скопировать оценки текстом' $false
 $btnShow = New-Btn 'Показать файл' $false
-$bottom.Controls.AddRange(@($btnSP, $btnSave, $btnCopy, $btnShow))
+$btnFilesDir = New-Btn 'Папка «Файлы курсов»' (Test-Path (Join-Path $FilesDir $FilesIndexName))
+$bottom.Controls.AddRange(@($btnSP, $btnSave, $btnCopy, $btnShow, $btnFilesDir))
 
 # --- вкладки с таблицами ---
 $tabs = New-Object Windows.Forms.TabControl; $tabs.Dock = 'Fill'
@@ -620,7 +800,7 @@ $setStatus = [Action[string]]{ param($t) $lblStatus.Text = $t; $form.Refresh(); 
 
 # --- сохранение настроек из окна ---
 function Save-Ui {
-    $o = [ordered]@{ login = $tbLogin.Text.Trim(); ttSame = $cbSame.Checked }
+    $o = [ordered]@{ login = $tbLogin.Text.Trim(); ttSame = $cbSame.Checked; withFiles = $cbFiles.Checked }
     if ($cbRemember.Checked -and $tbPass.Text) { $o.savedPassword = Protect $tbPass.Text }
     if (-not $cbSame.Checked) {
         $o.ttLogin = $tbTtLogin.Text.Trim()
@@ -731,16 +911,43 @@ $btnFetch.Add_Click({
     try {
         try { $script:Result = Fetch-Grades $cr.pl.login $cr.pl.pw $setStatus } catch { $errs += 'Оценки: ' + (Friendly $_.Exception.Message 'pl') }
         try { $script:Tt = Fetch-Timetable $cr.tt.login $cr.tt.pw $setStatus } catch { $errs += 'Расписание: ' + (Friendly $_.Exception.Message 'tt') }
+        $fr = $null
+        if ($cbFiles.Checked -and -not $Auto) {
+            # вход в Platonus уже был (оценки) — файлы берём в той же сессии
+            try { $fr = Fetch-CourseFiles $cr.pl.login $cr.pl.pw $setStatus -Reuse:([bool]$script:Result) } catch { $errs += 'Файлы курсов: ' + (Friendly $_.Exception.Message 'pl') }
+        }
         if ($errs.Count -lt 2) { Save-Ui }
         Show-Result
         $parts = @()
         if ($script:Result) { $parts += "предметов: $(@($script:Result.Summary).Count)" }
         if ($script:TtRows) { $parts += "занятий в неделю: $(@($script:TtRows.Week).Count), ссылок: $(@($script:TtRows.Links).Count)" }
+        if ($fr) { $parts += "файлов курсов: $($fr.Files)"; $btnFilesDir.Enabled = $true }
         $lblStatus.Text = 'Обновлено ' + (Get-Date).ToString('dd.MM.yyyy HH:mm') + $(if ($parts) { ' · ' + ($parts -join ' · ') } else { '' })
         if ($errs) { [Windows.Forms.MessageBox]::Show(($errs -join "`n`n"), 'Не всё получилось', 'OK', 'Warning') | Out-Null }
         if ($Auto -and $script:Result) { Send-ToSite }
     } finally { $btnFetch.Enabled = $true; $form.Cursor = 'Default' }
 })
+
+# файлы курсов из учебной аудитории — отдельно от оценок
+function Files-Done($fr) {
+    $mb = [math]::Round($fr.Size / 1MB, 1)
+    $lblStatus.Text = "Файлы курсов: $($fr.Files) ($mb МБ), одинаковых убрано: $($fr.Refs - $fr.Files)" + $(if ($fr.Failed) { ", не скачалось: $($fr.Failed)" } else { '' })
+    $btnFilesDir.Enabled = $true
+}
+$btnFiles.Add_Click({
+    $cr = Ui-Creds
+    if (-not $cr.pl.login -or -not $cr.pl.pw) { [Windows.Forms.MessageBox]::Show('Введите логин и пароль.', 'StudyPlay') | Out-Null; return }
+    $btnFiles.Enabled = $false; $btnFetch.Enabled = $false; $form.Cursor = 'WaitCursor'
+    try {
+        $fr = Fetch-CourseFiles $cr.pl.login $cr.pl.pw $setStatus
+        Save-Ui; Files-Done $fr
+        [Windows.Forms.MessageBox]::Show("Готово: $($fr.Files) файлов по $($fr.Subjects) предметам.`n`nНа сайте: Папки → предмет → Файлы → «Файлы из Platonus» → «Загрузить папку» → папка «Файлы курсов» рядом с программой.", 'StudyPlay', 'OK', 'Information') | Out-Null
+    } catch {
+        [Windows.Forms.MessageBox]::Show("Не удалось скачать файлы курсов: $(Friendly $_.Exception.Message 'pl')", 'StudyPlay', 'OK', 'Warning') | Out-Null
+        $lblStatus.Text = 'Файлы курсов не скачались.'
+    } finally { $btnFiles.Enabled = $true; $btnFetch.Enabled = $true; $form.Cursor = 'Default' }
+})
+$btnFilesDir.Add_Click({ if (Test-Path $FilesDir) { Start-Process explorer.exe "/select,`"$FilesDir`"" } })
 
 $btnCheck.Add_Click({
     $cr = Ui-Creds

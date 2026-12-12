@@ -911,6 +911,16 @@ code, pre, .code, kbd { font-variant-ligatures: none; font-feature-settings: "li
 .sj-konsp .meta { flex: 1 1 14rem; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sj-konsp .meta b { line-height: 1.35; }
 .sj-konsp .meta small { color: var(--text-3); font-size: var(--fs-xs); }
+/* Файлы из учебной аудитории Platonus (js/features/plfiles.js) */
+.plf { margin-bottom: var(--sp-3); }
+.plf .plf-acts { padding: 0 var(--sp-4) var(--sp-2); gap: var(--sp-2); }
+.plf > .list { border-top: 1px solid var(--border); }
+.plf-pick { display: flex; flex-direction: column; gap: 2px; max-height: 55vh; overflow: auto; }
+.plf-pick-row { gap: var(--sp-2); padding: var(--sp-2); border-radius: var(--r-md); cursor: pointer; }
+.plf-pick-row:hover { background: var(--hover); }
+.plf-pick-row .meta { display: flex; flex-direction: column; min-width: 0; }
+.plf-pick-row .meta b { overflow-wrap: anywhere; font-weight: 500; }
+.plf-pick-row .meta small { color: var(--text-3); font-size: var(--fs-xs); }
 .sj-konsp .sj-k-chev { color: var(--text-3); transition: transform var(--dur) var(--ease); }
 .sj-konsp[open] .sj-k-chev { transform: rotate(180deg); }
 .sj-konsp .sj-lec-list { border: 0; border-top: 1px solid var(--border); border-radius: 0; }

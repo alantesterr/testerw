@@ -424,6 +424,8 @@
         return Promise.all(list.map(function (x) {
           if (x.blob) return b64(x.blob).then(function (c64) { return gh('POST', '/git/blobs', { content: c64, encoding: 'base64' }); }).then(function (b) { return { path: x.path, mode: '100644', type: 'blob', sha: b.sha }; });
           if (x.del) return { path: x.path, mode: '100644', type: 'blob', sha: null };
+          /* blob уже загружен заранее (большие файлы по одному — js/features/plfiles.js) */
+          if (x.sha) return { path: x.path, mode: '100644', type: 'blob', sha: x.sha };
           return { path: x.path, mode: '100644', type: 'blob', content: x.content };
         })).then(function (tree) { return gh('POST', '/git/trees', { base_tree: c.tree.sha, tree: tree }); });
       })

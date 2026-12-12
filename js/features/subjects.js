@@ -79,7 +79,15 @@
         '<span class="count" aria-live="polite">' + esc(SP.t('subjects.selected', { n: nSel })) + '</span>' +
         '<button type="button" class="btn btn-danger btn-sm" id="sjDelSel"' + (nSel ? '' : ' disabled') + '>' + SP.icon('trash-2') + '<span>' + esc(SP.t('common.delete')) + '</span></button></div>';
     }
-    h += '<nav class="sj-items" aria-label="' + esc(SP.t('nav.subjects')) + '">' + (items.length ? items.map(function (s) {
+    /* «Файлы Platonus» — отдельный раздел (#/platonus, js/features/plfiles.js): все файлы учебной аудитории */
+    var plEntry = '';
+    if (SP.plFiles && !selMode && !q) {
+      var plN = SP.plFiles.total(), plF = SP.plFiles.fresh();
+      plEntry = '<a class="sj-item plf-entry" href="#/platonus"><span class="fi-folder">' + SP.icon('graduation-cap') + '</span><span class="meta"><b>' + esc(SP.t('plf.viewTitle')) + '</b>' +
+        '<small>' + esc(plN ? SP.t('plf.nFiles', { n: plN }) : SP.t('plf.entryEmpty')) + '</small></span>' +
+        (plF ? '<span class="badge plf-new">' + esc(SP.t('plf.newShort', { n: plF })) + '</span>' : '') + SP.icon('chevron-right', 'sj-chev') + '</a>';
+    }
+    h += '<nav class="sj-items" aria-label="' + esc(SP.t('nav.subjects')) + '">' + plEntry + (items.length ? items.map(function (s) {
       var mats = (s.materials || []).length, tests = (s.tests || []).length, kn = SP.notes && SP.notes.has(s.name);
       var btn = '<button type="button" class="sj-item" data-sub="' + esc(s.id) + '" data-fk="' + esc(fkey(s)) + '"' +(active && s.id === active.id ? ' aria-current="true"' : '') + '>' +
         '<span class="fi-folder">' + SP.icon('folder') + '</span><span class="meta"><b>' + esc(SP.hub.cleanName(s.name)) + '</b>' +
@@ -606,6 +614,7 @@
   });
   SP.on('hub', function () { if (root && SP.views.current() === 'subjects') render(); });
   SP.on('notes-index', function () { if (root && SP.views.current() === 'subjects') render(); });
+  SP.on('plfiles', function () { if (root && SP.views.current() === 'subjects') render(); });
   /* перерисовываем только при переходе через ширину 900px (клавиатура телефона тоже меняет размер окна) */
   var wasNarrow = window.innerWidth < 900;
   window.addEventListener('resize', SP.debounce(function () {

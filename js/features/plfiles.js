@@ -8,10 +8,16 @@
    список — localStorage (SP.gkey('sp-plfiles-v1')): { taken, year, term, map: {предмет Platonus: папка сайта | ''}, files: [...] }.
    «Залить группе» (нужен ключ GitHub) — файлы в data/<группа>/files/<Предмет>/ и записи в manifest.json
    (kind 'material', sections, sha256, from 'platonus') одним коммитом; одинаковые с уже залитыми не грузятся.
+   Раздел #/platonus — все предметы сразу. Ничего не теряется: файл, который убрали из Platonus, остаётся
+   (gone — дата, когда пропал); удалить можно только самому (корзина; deleted — больше не подтягивать).
+   Новое с прошлого раза — fresh (значок «новое» + уведомление), «Просмотрено» снимает.
+   Папку «Файлы курсов» (Chrome/Edge) запоминаем (studyplay-plfiles-meta → 'dir'): при возвращении на сайт и
+   после «Скачать новое» сайт сам перечитывает её и показывает уведомление, если программа скачала новое.
    ===================================================================== */
 (function () {
   'use strict';
-  var esc = SP.esc, IDB = SP.idb('studyplay-plfiles'), KEY = 'sp-plfiles-v1';
+  var esc = SP.esc, IDB = SP.idb('studyplay-plfiles'), META = SP.idb('studyplay-plfiles-meta'), KEY = 'sp-plfiles-v1';
+  var HAS_FS = typeof window.showDirectoryPicker === 'function';
   var MAXB = 95 * 1048576;   /* GitHub не принимает файлы больше 100 МБ */
   var rerender = function () { };
   var busy = false;
@@ -22,6 +28,11 @@
   var nfc = function (s) { return String(s || '').normalize ? String(s || '').normalize('NFC') : String(s || ''); };
   var safe = function (n) { return String(n || '').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'file'; };
   var lcName = function (n) { return SP.lc(String(n || '').replace(/\(_[^)]*\)\s*$/, '')); };
+  var cleanPl = function (n) { return String(n || '').replace(/\s*\(_[^)]*\)\s*$/, ''); };
+  var keyOf = function (f) { return f.subject + '|' + f.sha256; };
+  function byKey(k) { var x = idx(); return x ? x.files.filter(function (f) { return keyOf(f) === k; })[0] : null; }
+  function siteSubjectFor(x, pl) { var t = target(x, pl); if (!t) return null; return SP.hub.data().subjects.filter(function (s) { return lcName(s.name) === lcName(t); })[0] || null; }
+  function freshCount() { var x = idx(); return x ? x.files.filter(function (f) { return f.fresh; }).length : 0; }
 
   /* ---------- предмет Platonus → папка сайта ---------- */
   function words(n) {
@@ -56,19 +67,25 @@
   function actsHtml() {
     return '<button type="button" class="btn btn-sm" id="plfLoad" data-tip="' + esc(SP.t('plf.loadTip')) + '">' + SP.icon('graduation-cap', 'ic-sm') + '<span>' + esc(SP.t('plf.btn')) + '</span></button>';
   }
+  /* строка файла: значки «новое» / «убран из Platonus» / «у группы», скачать, удалить */
+  function rowHtml(f, s) {
+    var meta = [f.size ? SP.formatSize(f.size) : '', arr(f.sections).join(', ')].filter(Boolean).join(' · ');
+    var k = esc(keyOf(f));
+    return '<div class="list-row' + (f.gone ? ' plf-gone' : '') + '">' +
+      '<button type="button" class="list-row-main" data-plopen="' + k + '">' + SP.fileIcon(f.name, '', false) +
+      '<span class="meta"><b>' + esc(f.name) + '</b><small>' + esc(meta) + '</small></span></button>' +
+      (f.fresh ? '<span class="badge plf-new" data-tip="' + esc(SP.t('plf.newTip', { d: f.first ? SP.fmtDateTime(Date.parse(f.first)) : '—' })) + '">' + SP.icon('sparkles') + esc(SP.t('plf.new')) + '</span>' : '') +
+      (f.gone ? '<span class="badge plf-gone-b" data-tip="' + esc(SP.t('plf.goneTip', { d: SP.fmtDateTime(Date.parse(f.gone)) })) + '">' + SP.icon('triangle-alert') + esc(SP.t('plf.gone')) + '</span>' : '') +
+      (s && inGroup(s, f) ? '<span class="badge" data-tip="' + esc(SP.t('plf.inGroupTip')) + '">' + SP.icon('users') + esc(SP.t('plf.inGroup')) + '</span>' : '') +
+      '<button type="button" class="btn btn-ghost btn-icon btn-sm" data-pldl="' + k + '" aria-label="' + esc(SP.t('common.download')) + '" data-tip="' + esc(SP.t('common.download')) + '">' + SP.icon('download') + '</button>' +
+      '<button type="button" class="btn btn-ghost btn-icon btn-sm" data-pldel="' + k + '" aria-label="' + esc(SP.t('plf.del')) + '" data-tip="' + esc(SP.t('plf.delTip')) + '">' + SP.icon('trash-2') + '</button></div>';
+  }
   function folderHtml(s) {
     var list = filesFor(s); if (!list.length) return '';
     var x = idx(), dev = !!(SP.devCore && SP.devCore.hasKey());
     var nNew = list.filter(function (f) { return !inGroup(s, f); }).length;
     var open = (SP.store.get('sp-plf-open', {}) || {})[s.id] !== false;
-    var rows = list.map(function (f) {
-      var meta = [f.size ? SP.formatSize(f.size) : '', arr(f.sections).join(', ')].filter(Boolean).join(' · ');
-      return '<div class="list-row">' +
-        '<button type="button" class="list-row-main" data-plopen="' + esc(f.sha256) + '">' + SP.fileIcon(f.name, '', false) +
-        '<span class="meta"><b>' + esc(f.name) + '</b><small>' + esc(meta) + '</small></span></button>' +
-        (inGroup(s, f) ? '<span class="badge" data-tip="' + esc(SP.t('plf.inGroupTip')) + '">' + SP.icon('users') + esc(SP.t('plf.inGroup')) + '</span>' : '') +
-        '<button type="button" class="btn btn-ghost btn-icon btn-sm" data-pldl="' + esc(f.sha256) + '" aria-label="' + esc(SP.t('common.download')) + '" data-tip="' + esc(SP.t('common.download')) + '">' + SP.icon('download') + '</button></div>';
-    }).join('');
+    var rows = list.map(function (f) { return rowHtml(f, s); }).join('');
     return '<details class="sj-konsp plf" data-plf="' + esc(s.id) + '"' + (open ? ' open' : '') + '><summary>' +
       '<span class="sj-k-ic">' + SP.icon('graduation-cap') + '</span>' +
       '<span class="meta"><b>' + esc(SP.t('plf.title')) + '</b><small>' + esc(SP.t('plf.sub', { n: list.length, d: x.taken ? SP.fmtDateTime(Date.parse(x.taken)) : '—' })) + '</small></span></summary>' +
@@ -84,13 +101,29 @@
     var mp = q('#plfMap'); if (mp) mp.onclick = function () { mapDialog(); };
     var pu = q('#plfPush'); if (pu) pu.onclick = function () { pushDialog(s); };
     var dt = q('details.plf'); if (dt) dt.addEventListener('toggle', function () { var o = SP.store.get('sp-plf-open', {}) || {}; o[s.id] = dt.open; SP.store.set('sp-plf-open', o); });
-    SP.$$('[data-plopen]', root).forEach(function (b) { b.onclick = function () { openFile(s, b.getAttribute('data-plopen'), false); }; });
-    SP.$$('[data-pldl]', root).forEach(function (b) { b.onclick = function () { openFile(s, b.getAttribute('data-pldl'), true); }; });
+    wireRows(root);
   }
-  function byHash(s, h) { return filesFor(s).filter(function (f) { return f.sha256 === h; })[0]; }
+  function wireRows(root) {
+    SP.$$('[data-plopen]', root).forEach(function (b) { b.onclick = function () { openFile(b.getAttribute('data-plopen'), false); }; });
+    SP.$$('[data-pldl]', root).forEach(function (b) { b.onclick = function () { openFile(b.getAttribute('data-pldl'), true); }; });
+    SP.$$('[data-pldel]', root).forEach(function (b) { b.onclick = function () { delFile(b.getAttribute('data-pldel')); }; });
+  }
+  /* удалить файл можно только самому; программа его больше не «вернёт» (deleted) */
+  function delFile(k) {
+    var x = idx(); if (!x) return;
+    var at = -1; x.files.forEach(function (f, i) { if (keyOf(f) === k) at = i; }); if (at < 0) return;
+    var f = x.files[at];
+    x.files.splice(at, 1); x.deleted = x.deleted || {}; x.deleted[k] = Date.now(); saveIdx(x); refreshAll();
+    SP.undo(SP.t('plf.deleted', { name: f.name }), function () {
+      var y = idx(); if (!y) return; delete (y.deleted || {})[k]; y.files.splice(Math.min(at, y.files.length), 0, f); saveIdx(y); refreshAll();
+    }, function () {
+      var y = idx(); if (y && !y.files.some(function (g) { return g.sha256 === f.sha256; })) IDB.del(f.sha256).catch(function () { });
+    });
+  }
+  function refreshAll() { rerender(); if (vroot && SP.views.current() === 'platonus') renderView(); }
   var VIEW = /\.(pdf|png|jpe?g|gif|webp|txt|mp4|webm)$/i;
-  function openFile(s, h, dl) {
-    var f = byHash(s, h); if (!f) return;
+  function openFile(k, dl) {
+    var f = byKey(k); if (!f) return; var h = f.sha256;
     /* окно открываем сразу (по нажатию), иначе браузер посчитает его всплывающим */
     var w = !dl && VIEW.test(f.name) ? window.open('', '_blank') : null;
     IDB.get(h).then(function (b) {
@@ -103,53 +136,167 @@
   /* ---------- откуда взять файлы ---------- */
   function loadMenu(btn) {
     SP.menu(btn, [
-      { label: SP.t('plf.fromProgram'), icon: 'download', onClick: function () { location.href = 'studyplay-grades:files'; SP.toast(SP.t('plf.programStarted'), 'info', { ms: 9000 }); } },
-      { label: SP.t('plf.pickFolder'), icon: 'folder-open', onClick: pickFolder },
+      { label: SP.t('plf.openView'), icon: 'graduation-cap', onClick: function () { SP.navigate('platonus'); } },
+      { label: SP.t('plf.fromProgram'), icon: 'download', onClick: runProgram },
+      { label: HAS_FS ? SP.t('plf.check') : SP.t('plf.pickFolder'), icon: 'folder-open', onClick: function () { checkFolder(true); } },
       '-',
       { label: SP.t('plf.howTo'), icon: 'circle-help', onClick: howTo }
     ]);
   }
+  /* «Скачать новое из Platonus»: запускаем программу и ждём, пока она обновит папку */
+  function runProgram() {
+    var go = function () {
+      location.href = 'studyplay-grades:files';
+      SP.toast(SP.t(HAS_FS ? 'plf.programWatch' : 'plf.programStarted'), 'info', { ms: 12000 });
+      watch();
+    };
+    if (!HAS_FS) return go();
+    /* разрешение на чтение папки спрашиваем сейчас (нужно нажатие), чтобы потом прочитать её самим */
+    META.get('dir').then(function (h) { return h && h.requestPermission ? h.requestPermission({ mode: 'read' }).catch(function () { }) : null; }).catch(function () { }).then(go, go);
+  }
+  var watchTimer = null;
+  function watch() {
+    var until = Date.now() + 25 * 60000;
+    clearInterval(watchTimer);
+    watchTimer = setInterval(function () {
+      if (Date.now() > until) { clearInterval(watchTimer); return; }
+      autoCheck().then(function (r) { if (r && r.changed) clearInterval(watchTimer); });
+    }, 10000);
+  }
   function howTo() {
     SP.modal({ title: SP.t('plf.howTitle'), body: SP.t('plf.howBody'), actions: [{ label: SP.t('plf.pickFolder'), icon: 'folder-open', kind: 'primary', onClick: function () { setTimeout(pickFolder, 50); } }] });
   }
+  /* выбрать папку «Файлы курсов»: в Chrome/Edge запоминаем её, чтобы потом перечитывать самим */
   function pickFolder() {
+    if (HAS_FS) {
+      window.showDirectoryPicker({ id: 'plfiles', mode: 'read' }).then(function (h) {
+        return META.put('dir', h).catch(function () { }).then(function () { return readHandle(h); });
+      }).then(function (ents) { return importEntries(ents, {}); })
+        .catch(function (e) { if (e && e.name === 'AbortError') return; SP.toast(SP.t('plf.importFail') + ' ' + (e.message || e), 'danger', { ms: 9000 }); });
+      return;
+    }
     var inp = SP.el('<input type="file" webkitdirectory directory multiple hidden>');
     document.body.appendChild(inp);
-    inp.onchange = function () { var files = Array.prototype.slice.call(inp.files); inp.remove(); importFolder(files); };
+    inp.onchange = function () {
+      var ents = Array.prototype.slice.call(inp.files).map(function (f) { return { f: f, p: nfc(f.webkitRelativePath || f.name) }; }); inp.remove();
+      importEntries(ents, {}).catch(function (e) { SP.toast(SP.t('plf.importFail') + ' ' + (e.message || e), 'danger', { ms: 9000 }); });
+    };
     inp.click();
   }
-  function importFolder(files) {
-    var ixf = files.filter(function (f) { return f.name === 'studyplay-files.json'; })[0];
-    if (!ixf) { SP.toast(SP.t('plf.noIndex'), 'danger', { ms: 9000 }); return; }
-    var root = nfc((ixf.webkitRelativePath || ixf.name).slice(0, -ixf.name.length));
-    var byPath = {}; files.forEach(function (f) { byPath[nfc(f.webkitRelativePath || f.name)] = f; });
-    ixf.text().then(function (t) {
+  /* все файлы запомненной папки: [{f: File, p: 'Предмет/имя'}] (папку .tmp пропускаем) */
+  function readHandle(h) {
+    var out = [];
+    function walk(dir, pre) {
+      var it = dir.values();
+      function next() {
+        return it.next().then(function (r) {
+          if (r.done) return;
+          var c = r.value;
+          if (c.kind === 'directory') return (c.name === '.tmp' ? Promise.resolve() : walk(c, pre + c.name + '/')).then(next);
+          return c.getFile().then(function (f) { out.push({ f: f, p: nfc(pre + c.name) }); }).then(next);
+        });
+      }
+      return next();
+    }
+    return walk(h, '').then(function () { return out; });
+  }
+  /* «Проверить папку»: перечитать запомненную; нет её — выбрать */
+  function checkFolder(gesture) {
+    if (!HAS_FS) { pickFolder(); return Promise.resolve(); }
+    return META.get('dir').catch(function () { return null; }).then(function (h) {
+      if (!h) { pickFolder(); return; }
+      return h.queryPermission({ mode: 'read' }).then(function (p) {
+        if (p === 'granted') return p;
+        return gesture ? h.requestPermission({ mode: 'read' }) : p;
+      }).then(function (p) {
+        if (p !== 'granted') { if (gesture) pickFolder(); return; }
+        return readHandle(h).then(function (ents) { return importEntries(ents, { check: true }); });
+      });
+    }).catch(function (e) {
+      if (e && e.name === 'NotFoundError') { META.del('dir').catch(function () { }); pickFolder(); return; }
+      SP.toast(SP.t('plf.importFail') + ' ' + (e.message || e), 'danger', { ms: 9000 });
+    });
+  }
+  /* тихая проверка (вернулись на сайт, программа работает): только если разрешение уже есть */
+  var lastAuto = 0, autoBusy = false;
+  function autoCheck() {
+    if (!HAS_FS || autoBusy || busy) return Promise.resolve(null);
+    autoBusy = true; lastAuto = Date.now();
+    return META.get('dir').then(function (h) {
+      if (!h) return null;
+      return h.queryPermission({ mode: 'read' }).then(function (p) {
+        if (p !== 'granted') return null;
+        return readHandle(h).then(function (ents) { return importEntries(ents, { quiet: true }); });
+      });
+    }).catch(function () { return null; }).then(function (r) { autoBusy = false; return r; });
+  }
+  /* загрузить список программы: ничего не теряем, новое помечаем, убранное из Platonus оставляем */
+  function importEntries(ents, opt) {
+    opt = opt || {};
+    var ixe = ents.filter(function (e) { return e.f.name === 'studyplay-files.json'; }).sort(function (a, b) { return a.p.length - b.p.length; })[0];
+    if (!ixe) { if (!opt.quiet) SP.toast(SP.t('plf.noIndex'), 'danger', { ms: 9000 }); return Promise.resolve(null); }
+    var root = ixe.p.slice(0, ixe.p.length - ixe.f.name.length);
+    var byPath = {}; ents.forEach(function (e) { byPath[e.p] = e.f; });
+    return ixe.f.text().then(function (t) {
       var j = JSON.parse(t.replace(/^﻿/, ''));
       if (j.format !== 'studyplay-files' || !Array.isArray(j.files)) throw new Error(SP.t('plf.badIndex'));
-      var old = idx(), had = {}, list = [], miss = 0, n = 0;
-      if (old) old.files.forEach(function (f) { had[f.sha256] = 1; });
-      var tst = SP.toast(SP.t('plf.importing', { n: 0, all: j.files.length }), 'info', { ms: 600000 });
-      var body = SP.$('#toastRegion .toast:last-child .toast-body');
-      return j.files.reduce(function (p, e) {
+      var old = idx();
+      if (old && j.taken && old.taken === j.taken) {
+        if (!opt.quiet) SP.toast(SP.t(opt.check ? 'plf.nothingNew' : 'plf.same'), 'info', { ms: 6000 });
+        return { changed: false };
+      }
+      var deleted = (old && old.deleted) || {}, oldBy = {}, had = {};
+      if (old) old.files.forEach(function (f) { oldBy[keyOf(f)] = f; had[f.sha256] = 1; });
+      var now = new Date().toISOString().slice(0, 19), list = [], seen = {}, miss = 0, added = [], goneNow = 0, n = 0;
+      var todo = j.files.filter(function (e) { return e && e.sha256 && !deleted[e.subject + '|' + String(e.sha256).toLowerCase()]; });
+      var need = todo.filter(function (e) { return !had[String(e.sha256).toLowerCase()]; }).length;
+      var tst = need ? SP.toast(SP.t('plf.importing', { n: 0, all: need }), 'info', { ms: 600000 }) : null;
+      var body = tst && SP.$('#toastRegion .toast:last-child .toast-body');
+      return todo.reduce(function (p, e) {
         return p.then(function () {
-          var file = byPath[root + nfc(e.path)];
-          if (!file || !e.sha256) { miss++; return; }
-          var rec = { subject: String(e.subject || ''), name: String(e.name || file.name), size: file.size, sha256: String(e.sha256).toLowerCase(), sections: arr(e.sections), titles: arr(e.titles) };
-          return (had[rec.sha256] ? Promise.resolve() : IDB.put(rec.sha256, file)).then(function () { list.push(rec); had[rec.sha256] = 2; n++; if (body) body.textContent = SP.t('plf.importing', { n: n, all: j.files.length }); });
+          var sha = String(e.sha256).toLowerCase(), k = String(e.subject || '') + '|' + sha, o = oldBy[k], file = byPath[root + nfc(e.path)];
+          if (seen[k]) return;
+          if (!file && !(o && had[sha])) { miss++; return; }
+          var rec = { subject: String(e.subject || ''), name: String(e.name || (file && file.name) || (o && o.name) || 'file'), size: file ? file.size : (o.size || 0), sha256: sha,
+            sections: arr(e.sections), titles: arr(e.titles), first: e.first || (o && o.first) || j.taken || now, gone: e.gone || '' };
+          if (o ? o.fresh : old) rec.fresh = true;
+          if (rec.gone && !(o && o.gone)) goneNow++;
+          if (!o && old) added.push(rec);
+          var put = had[sha] || !file ? Promise.resolve() : IDB.put(sha, file).then(function () { had[sha] = 2; n++; if (body) body.textContent = SP.t('plf.importing', { n: n, all: need }); });
+          return put.then(function () { seen[k] = 1; list.push(rec); });
         });
       }, Promise.resolve()).then(function () {
-        tst.close();
-        /* файлы, которых больше нет в учебной аудитории, стираем из браузера */
-        var keep = {}; list.forEach(function (f) { keep[f.sha256] = 1; });
-        if (old) old.files.forEach(function (f) { if (!keep[f.sha256]) IDB.del(f.sha256).catch(function () { }); });
+        if (tst) tst.close();
+        /* чего нет в новом списке — оставляем (файл в браузере есть), помечаем «убран из Platonus» */
+        if (old) old.files.forEach(function (f) {
+          var k = keyOf(f); if (seen[k] || deleted[k]) return;
+          var g = {}; Object.keys(f).forEach(function (q) { g[q] = f[q]; });
+          if (!g.gone) { g.gone = j.taken || now; goneNow++; }
+          list.push(g);
+        });
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });
-        var x = { taken: j.taken || new Date().toISOString(), year: j.year || '', term: j.term || '', map: (old && old.map) || {}, pushed: (old && old.pushed) || {}, subjects: arr(j.subjects), files: list };
+        var x = { taken: j.taken || now, year: j.year || '', term: j.term || '', map: (old && old.map) || {}, pushed: (old && old.pushed) || {}, deleted: deleted, subjects: arr(j.subjects), files: list };
         saveIdx(x);
-        SP.toast(SP.t('plf.imported', { n: list.length }) + (miss ? ' ' + SP.t('plf.missing', { n: miss }) : ''), miss ? 'warning' : 'success', { ms: 7000 });
+        notify(x, added, goneNow, miss, opt, !old);
         var subs = uniqSubjects(x);
-        if (subs.some(function (pl) { return target(x, pl) === null; })) mapDialog(); else rerender();
+        if (subs.some(function (pl) { return target(x, pl) === null; })) mapDialog();
+        refreshAll();
+        if (SP.emit) SP.emit('plfiles');
+        return { changed: true, added: added.length, gone: goneNow };
       });
-    }).catch(function (e) { SP.toast(SP.t('plf.importFail') + ' ' + (e.message || e), 'danger', { ms: 9000 }); });
+    });
+  }
+  /* уведомление: что нового скачала программа */
+  function notify(x, added, goneNow, miss, opt, first) {
+    if (first) { SP.toast(SP.t('plf.imported', { n: x.files.length }) + (miss ? ' ' + SP.t('plf.missing', { n: miss }) : ''), miss ? 'warning' : 'success', { ms: 7000 }); return; }
+    if (!added.length && !goneNow) { if (!opt.quiet) SP.toast(SP.t('plf.nothingNew'), 'info', { ms: 6000 }); return; }
+    var h = '';
+    if (added.length) {
+      h += '<b>' + esc(SP.t('plf.newCount', { n: added.length })) + '</b><ul class="plf-toast-list">' + added.slice(0, 5).map(function (f) { return '<li>' + esc(cleanPl(f.subject)) + ': ' + esc(f.name) + '</li>'; }).join('') +
+        (added.length > 5 ? '<li>…</li>' : '') + '</ul>';
+    }
+    if (goneNow) h += '<div>' + esc(SP.t('plf.goneCount', { n: goneNow })) + '</div>';
+    SP.toast(h + '<a class="btn btn-sm plf-toast-go" href="#/platonus">' + esc(SP.t('plf.openView')) + '</a>', added.length ? 'success' : 'info', { html: true, ms: 20000 });
   }
   function uniqSubjects(x) { var out = []; x.files.forEach(function (f) { if (out.indexOf(f.subject) < 0) out.push(f.subject); }); return out; }
 
@@ -181,7 +328,7 @@
           map[pl] = pl;
         });
         x.map = map; saveIdx(x); if (made) SP.hub.save();
-        rerender();
+        refreshAll();
       } }
     ] });
   }
@@ -255,11 +402,68 @@
       }).then(function () {
         var x = idx(); if (x) { x.pushed = x.pushed || {}; plan.forEach(function (p) { x.pushed[p.f.sha256 + '|' + lcName(s.name)] = Date.now(); }); saveIdx(x); }
         SP.toast(SP.t('plf.pushed', { n: plan.length }), 'success', { ms: 9000 });
-        rerender();
+        refreshAll();
       });
     }).catch(function (e) { SP.toast(SP.t('plf.pushFail') + ' ' + (e.message || e), 'danger', { ms: 10000 }); throw e; })
       .then(function (r) { busy = false; return r; }, function (e) { busy = false; throw e; });
   }
 
-  SP.plFiles = { importFiles: importFolder, actsHtml: actsHtml, folderHtml: folderHtml, wire: wire, count: function (s) { return filesFor(s).length; }, mapDialog: mapDialog, pickFolder: pickFolder };
+  /* ---------- раздел «Файлы Platonus» (#/platonus) ---------- */
+  var vroot = null, vfilter = 'all';
+  function renderView() {
+    if (!vroot) return;
+    var x = idx(), dev = !!(SP.devCore && SP.devCore.hasKey());
+    var size = 0; if (x) x.files.forEach(function (f) { size += f.size || 0; });
+    var nf = freshCount(), ng = x ? x.files.filter(function (f) { return f.gone; }).length : 0;
+    var html = SP.pageHead({ title: SP.t('plf.viewTitle'), sub: esc(x ? SP.t('plf.viewSub', { n: x.files.length, size: SP.formatSize(size), d: SP.fmtDateTime(Date.parse(x.taken)) }) : SP.t('plf.viewSubEmpty')) });
+    html += '<div class="row plf-top"><button type="button" class="btn btn-primary" id="plvRun">' + SP.icon('download') + '<span>' + esc(SP.t('plf.runBtn')) + '</span></button>' +
+      '<button type="button" class="btn" id="plvCheck">' + SP.icon('refresh-cw') + '<span>' + esc(SP.t(HAS_FS ? 'plf.check' : 'plf.pickFolder')) + '</span></button>' +
+      (HAS_FS ? '<button type="button" class="btn btn-ghost" id="plvPick">' + SP.icon('folder-open') + '<span>' + esc(SP.t('plf.otherFolder')) + '</span></button>' : '') +
+      (x ? '<button type="button" class="btn btn-ghost" id="plvMap">' + SP.icon('folder-input') + '<span>' + esc(SP.t('plf.mapBtn')) + '</span></button>' : '') +
+      '<button type="button" class="btn btn-ghost btn-icon" id="plvHow" aria-label="' + esc(SP.t('plf.howTo')) + '" data-tip="' + esc(SP.t('plf.howTo')) + '">' + SP.icon('circle-help') + '</button></div>';
+    if (!x || !x.files.length) {
+      html += '<section class="card"><div class="empty">' + SP.icon('graduation-cap', 'ic-xl') + '<h3>' + esc(SP.t('plf.emptyTitle')) + '</h3><div class="small plf-how">' + SP.t('plf.howBody') + '</div></div></section>';
+      vroot.innerHTML = '<div class="page">' + html + '</div>'; wireView(); return;
+    }
+    if (nf) html += '<section class="card plf-fresh">' + SP.icon('sparkles') + '<span class="grow"><b>' + esc(SP.t('plf.newCount', { n: nf })) + '</b> <span class="muted small">' + esc(SP.t('plf.freshHint')) + '</span></span>' +
+      '<button type="button" class="btn btn-sm" id="plvSeen">' + SP.icon('check', 'ic-sm') + '<span>' + esc(SP.t('plf.seen')) + '</span></button></section>';
+    if (vfilter === 'new' && !nf) vfilter = 'all';
+    if (vfilter === 'gone' && !ng) vfilter = 'all';
+    var chip = function (id, label) { return '<button type="button" class="btn btn-sm' + (vfilter === id ? ' btn-soft' : ' btn-ghost') + '" data-plvf="' + id + '" aria-pressed="' + (vfilter === id) + '">' + esc(label) + '</button>'; };
+    if (nf || ng) html += '<div class="row plf-chips">' + chip('all', SP.t('plf.fAll')) + (nf ? chip('new', SP.t('plf.fNew', { n: nf })) : '') + (ng ? chip('gone', SP.t('plf.fGone', { n: ng })) : '') + '</div>';
+    uniqSubjects(x).forEach(function (pl) {
+      var all = x.files.filter(function (f) { return f.subject === pl; });
+      var list = all.filter(function (f) { return vfilter === 'all' || (vfilter === 'new' ? f.fresh : f.gone); });
+      if (!list.length) return;
+      var s = siteSubjectFor(x, pl), t = target(x, pl);
+      var nNew = s ? all.filter(function (f) { return !inGroup(s, f); }).length : 0;
+      var where = t === '' ? SP.t('plf.whereHidden') : s ? SP.t('plf.whereFolder', { s: SP.hub.cleanName(s.name) }) : SP.t('plf.whereNone');
+      html += '<section class="card plf-subj"><div class="card-head"><div class="grow"><h2 class="card-title">' + esc(cleanPl(pl)) + '</h2><div class="card-sub">' + esc(SP.t('plf.nFiles', { n: all.length }) + ' · ' + where) + '</div></div><div class="row">' +
+        (s ? '<a class="btn btn-sm btn-ghost" href="#/subjects/' + encodeURIComponent(s.id) + '">' + SP.icon('folder', 'ic-sm') + '<span>' + esc(SP.t('plf.toFolder')) + '</span></a>' : '') +
+        (dev && s ? '<button type="button" class="btn btn-sm btn-primary" data-plvpush="' + esc(s.id) + '"' + (nNew ? '' : ' disabled') + '>' + SP.icon('upload', 'ic-sm') + '<span>' + esc(nNew ? SP.t('plf.push', { n: nNew }) : SP.t('plf.pushedAll')) + '</span></button>' : '') +
+        '</div></div><div class="list">' + list.map(function (f) { return rowHtml(f, s); }).join('') + '</div></section>';
+    });
+    vroot.innerHTML = '<div class="page">' + html + '</div>';
+    wireView();
+  }
+  function wireView() {
+    var q = function (sel) { return SP.$(sel, vroot); }, b;
+    if ((b = q('#plvRun'))) b.onclick = runProgram;
+    if ((b = q('#plvCheck'))) b.onclick = function () { checkFolder(true); };
+    if ((b = q('#plvPick'))) b.onclick = pickFolder;
+    if ((b = q('#plvMap'))) b.onclick = function () { mapDialog(); };
+    if ((b = q('#plvHow'))) b.onclick = howTo;
+    if ((b = q('#plvSeen'))) b.onclick = function () { var x = idx(); if (!x) return; x.files.forEach(function (f) { delete f.fresh; }); saveIdx(x); refreshAll(); if (SP.emit) SP.emit('plfiles'); };
+    SP.$$('[data-plvf]', vroot).forEach(function (c) { c.onclick = function () { vfilter = c.getAttribute('data-plvf'); renderView(); }; });
+    SP.$$('[data-plvpush]', vroot).forEach(function (c) { c.onclick = function () { var s = SP.hub.getSubject(c.getAttribute('data-plvpush')); if (s) pushDialog(s); }; });
+    wireRows(vroot);
+  }
+  SP.views.register('platonus', { titleKey: 'plf.viewTitle', mount: function (el) { vroot = el; renderView(); }, show: renderView, refresh: renderView });
+
+  /* вернулись на сайт (например, из окна программы) — тихо смотрим, не скачала ли она новое */
+  window.addEventListener('focus', function () { if (Date.now() - lastAuto > 20000) autoCheck(); });
+  setTimeout(function () { autoCheck(); }, 5000);
+
+  SP.plFiles = { importFiles: importEntries, actsHtml: actsHtml, folderHtml: folderHtml, wire: wire, count: function (s) { return filesFor(s).length; }, mapDialog: mapDialog, pickFolder: pickFolder,
+    total: function () { var x = idx(); return x ? x.files.length : 0; }, fresh: freshCount, open: function () { SP.navigate('platonus'); } };
 })();

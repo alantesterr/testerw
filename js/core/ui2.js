@@ -25,7 +25,7 @@
   html.classList.add('ui2');
 
   /* ---------- цвет раздела по адресу ---------- */
-  var ICON = { schedule: 'calendar-days', subjects: 'folder', homework: 'notebook-pen', notes: 'book-open', tester: 'list-checks', designer: 'square-pen', dev: 'code', philo: 'graduation-cap', grades: 'graduation-cap', player: 'circle-play', settings: 'settings' };
+  var ICON = { platonus: 'graduation-cap', schedule: 'calendar-days', subjects: 'folder', homework: 'notebook-pen', notes: 'book-open', tester: 'list-checks', designer: 'square-pen', dev: 'code', philo: 'graduation-cap', grades: 'graduation-cap', player: 'circle-play', settings: 'settings' };
   function route() { return ((location.hash || '').replace(/^#\/?/, '').split('/')[0]) || 'schedule'; }
   function setRoute() { html.setAttribute('data-route', route()); }
   setRoute(); window.addEventListener('hashchange', setRoute);

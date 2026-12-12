@@ -323,7 +323,7 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
     if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
     New-Item -ItemType Directory -Path $tmp | Out-Null
     $prev = $null; $prevPath = Join-Path $FilesDir $FilesIndexName
-    if (Test-Path $prevPath) { try { $prev = [IO.File]::ReadAllText($prevPath, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch {} }
+    if (Test-Path $prevPath) { try { $prev = Parse-Json ([IO.File]::ReadAllText($prevPath, [Text.Encoding]::UTF8)) } catch {} }
     $cache = @{}
     foreach ($pf in @($prev.files)) {
         if (-not $pf -or -not ([long]$pf.size -gt 0)) { continue }   # пустые (неудачные) файлы не берём из прошлого раза
@@ -370,10 +370,30 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
         if (@($e['src']) -notcontains $f.url) { $e['src'] = @($e['src']) + $f.url }
     }
 
-    # 5. старые файлы программы убираем, новые раскладываем: <Предмет>\<имя>; разные файлы с одним именем — «имя (2)»
-    foreach ($pf in @($prev.files)) { if ($pf -and $pf.path) { $full = Join-Path $FilesDir ($pf.path -replace '/', '\'); if (Test-Path -LiteralPath $full) { Remove-Item -LiteralPath $full -Force } } }
-    $used = @{}; $list = @()
+    # 5. что было в прошлый раз: когда файл впервые появился; файлы, которых больше нет в Platonus, НЕ удаляем —
+    #    они остаются в папке с пометкой gone (преподаватель убрал — у нас остаётся; удалить можно только самому)
+    $now = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss')
+    $prevFirst = @{}; $kept = @(); $hadPrev = [bool]$prev
+    foreach ($pf in @($prev.files)) {
+        if (-not $pf -or -not $pf.path -or -not ([long]$pf.size -gt 0)) { continue }
+        $k = [string]$pf.subject + '|' + [string]$pf.sha256
+        $prevFirst[$k] = $(if ($pf.first) { [string]$pf.first } else { [string]$prev.taken })
+        if ($files.Contains($k)) { continue }
+        $full = Join-Path $FilesDir ($pf.path -replace '/', '\')
+        if (-not (Test-Path -LiteralPath $full)) { continue }        # сам удалил из папки — значит, не нужен
+        $g = [ordered]@{}; foreach ($n in 'subject','name','sha256','sections','titles','tutors','src','path','size','first') { $g[$n] = $pf.$n }
+        $g['sections'] = @($pf.sections); $g['titles'] = @($pf.titles); $g['tutors'] = @($pf.tutors); $g['src'] = @($pf.src)
+        $g['gone'] = $(if ($pf.gone) { [string]$pf.gone } else { $now })
+        $kept += $g
+    }
+    # старые файлы программы (кроме сохранённых) убираем, текущие раскладываем: <Предмет>\<имя>; разные с одним именем — «имя (2)»
+    $keptPath = @{}; foreach ($g in $kept) { $keptPath[([string]$g['path']).ToLower()] = 1 }
+    foreach ($pf in @($prev.files)) { if ($pf -and $pf.path -and -not $keptPath[([string]$pf.path).ToLower()]) { $full = Join-Path $FilesDir ($pf.path -replace '/', '\'); if (Test-Path -LiteralPath $full) { Remove-Item -LiteralPath $full -Force } } }
+    $used = @{}; $list = @(); $newOnes = @()
+    foreach ($g in $kept) { $used[([string]$g['path']).ToLower()] = 1 }
     foreach ($e in $files.Values) {
+        $k = $e.subject + '|' + $e.sha256
+        if ($prevFirst.ContainsKey($k)) { $e['first'] = $prevFirst[$k] } else { $e['first'] = $now; if ($hadPrev) { $newOnes += $e } }
         $dir = Safe-FileName $e.subject
         $nm = Safe-FileName $e.name
         $base = [IO.Path]::GetFileNameWithoutExtension($nm); $ext = [IO.Path]::GetExtension($nm); $n = 1
@@ -385,6 +405,7 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
         $e['name'] = $nm; $e['path'] = "$dir/$nm"; $e['size'] = (Get-Item -LiteralPath $full).Length
         $list += $e
     }
+    $list += $kept
     $total = [long]0; foreach ($e in $list) { $total += [long]$e['size'] }
     Remove-Item $tmp -Recurse -Force
     # пустые папки предметов (файлы оттуда убрали) — удаляем
@@ -392,12 +413,13 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
 
     $index = [ordered]@{
         format = 'studyplay-files'; version = 1
-        taken = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss'); year = [string]$year; term = [string]$term
+        taken = $now; year = [string]$year; term = [string]$term
         subjects = @($subjects.Values); files = @($list)
-        stats = [ordered]@{ rooms = $rooms.Count; refs = $refs.Count; links = $urls.Count; files = $list.Count; failed = $errors.Count; roomsOk = $roomOk; roomErrors = @($roomErrors | Select-Object -First 5) }
+        stats = [ordered]@{ rooms = $rooms.Count; refs = $refs.Count; links = $urls.Count; files = $list.Count; failed = $errors.Count; added = $newOnes.Count; gone = $kept.Count; firstRun = -not $hadPrev; roomsOk = $roomOk; roomErrors = @($roomErrors | Select-Object -First 5) }
     }
     [IO.File]::WriteAllText($prevPath, ($index | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
-    [pscustomobject]@{ Dir = $FilesDir; Files = $list.Count; Refs = $refs.Count; Subjects = $subjects.Count; Failed = $errors.Count; Size = $total }
+    [pscustomobject]@{ Dir = $FilesDir; Files = $list.Count; Refs = $refs.Count; Subjects = $subjects.Count; Failed = $errors.Count; Size = $total
+        Added = $newOnes.Count; Gone = $kept.Count; AddedNames = @($newOnes | Select-Object -First 8 | ForEach-Object { "$($_.subject): $($_.name)" }) }
 }
 
 # ---------- академический календарь (platonus.kgu.kz/calendarview) ----------
@@ -711,7 +733,7 @@ if ($Auto) {
             $fr = Fetch-CourseFiles $who.login $who.pw ([Action[string]]{ param($t) })
             Start-Process explorer.exe "/select,`"$($fr.Dir)`""
             $mb = [math]::Round($fr.Size / 1MB, 1)
-            [Windows.Forms.MessageBox]::Show($top0, "Готово: $($fr.Files) файлов ($mb МБ) по $($fr.Subjects) предметам. Одинаковых файлов убрано: $($fr.Refs - $fr.Files)." + $(if ($fr.Failed) { " Не скачалось: $($fr.Failed)." } else { '' }) + "`n`nНа сайте нажмите «Загрузить папку» и выберите папку «Файлы курсов» (она выделена в проводнике).", 'StudyPlay', 'OK', 'Information') | Out-Null
+            [Windows.Forms.MessageBox]::Show($top0, "Готово: $($fr.Files) файлов ($mb МБ) по $($fr.Subjects) предметам. Одинаковых файлов убрано: $($fr.Refs - $fr.Files)." + $(if ($fr.Failed) { " Не скачалось: $($fr.Failed)." } else { '' }) + (Files-News $fr) + "`n`nНа сайте: Папки → «Файлы Platonus» → «Проверить папку» (папка «Файлы курсов» выделена в проводнике).", 'StudyPlay', 'OK', 'Information') | Out-Null
         } catch {
             [Windows.Forms.MessageBox]::Show($top0, "Не удалось скачать файлы курсов: $(Friendly $_.Exception.Message 'pl')", 'StudyPlay', 'OK', 'Warning') | Out-Null
         }
@@ -979,6 +1001,14 @@ $btnFetch.Add_Click({
 })
 
 # файлы курсов из учебной аудитории — отдельно от оценок
+# «Новое: …» для сообщения
+function Files-News($fr) {
+    $t = ''
+    if ($fr.Added) { $t += "`n`nНОВОЕ в Platonus: $($fr.Added)`n" + (($fr.AddedNames | ForEach-Object { '• ' + $_ }) -join "`n") + $(if ($fr.Added -gt 8) { "`n…" } else { '' }) }
+    else { $t += "`n`nНовых файлов нет." }
+    if ($fr.Gone) { $t += "`nУбраны из Platonus, но сохранены у вас: $($fr.Gone)." }
+    $t
+}
 function Files-Done($fr) {
     $mb = [math]::Round($fr.Size / 1MB, 1)
     $lblStatus.Text = "Файлы курсов: $($fr.Files) ($mb МБ), одинаковых убрано: $($fr.Refs - $fr.Files)" + $(if ($fr.Failed) { ", не скачалось: $($fr.Failed)" } else { '' })
@@ -991,7 +1021,7 @@ $btnFiles.Add_Click({
     try {
         $fr = Fetch-CourseFiles $cr.pl.login $cr.pl.pw $setStatus
         Save-Ui; Files-Done $fr
-        [Windows.Forms.MessageBox]::Show("Готово: $($fr.Files) файлов по $($fr.Subjects) предметам.`n`nНа сайте: Папки → предмет → Файлы → «Файлы из Platonus» → «Загрузить папку» → папка «Файлы курсов» рядом с программой.", 'StudyPlay', 'OK', 'Information') | Out-Null
+        [Windows.Forms.MessageBox]::Show("Готово: $($fr.Files) файлов по $($fr.Subjects) предметам." + (Files-News $fr) + "`n`nНа сайте: раздел «Файлы Platonus» → «Проверить папку» (или «Загрузить папку» → папка «Файлы курсов» рядом с программой).", 'StudyPlay', 'OK', 'Information') | Out-Null
     } catch {
         [Windows.Forms.MessageBox]::Show("Не удалось скачать файлы курсов: $(Friendly $_.Exception.Message 'pl')", 'StudyPlay', 'OK', 'Warning') | Out-Null
         $lblStatus.Text = 'Файлы курсов не скачались.'

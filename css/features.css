@@ -1854,3 +1854,16 @@ html.hw-badge [data-route="homework"]::after { content: var(--hw-n); position: a
 /* Праздники: Разработчик → Расписание и шапка дня в Timetable */
 .ds-hol { display: grid; grid-template-columns: 9.5rem 1fr auto; gap: var(--sp-2); align-items: center; }
 .tt-hol { color: #c2410c; font-weight: 600; font-size: .85em; }
+
+/* раздел «Файлы Platonus» (js/features/plfiles.js) */
+.view-platonus .plf-top { margin-bottom: var(--sp-3, 12px); gap: 8px; flex-wrap: wrap; }
+.view-platonus .plf-chips { margin: 0 0 var(--sp-3, 12px); gap: 6px; }
+.view-platonus .plf-subj { margin-bottom: var(--sp-3, 12px); }
+.view-platonus .plf-how { text-align: left; max-width: 640px; margin: 8px auto 0; }
+.plf-fresh { display: flex; align-items: center; gap: 10px; margin-bottom: var(--sp-3, 12px); border-color: var(--accent-soft-2); }
+.badge.plf-new { background: var(--accent-soft); color: var(--accent-text); }
+.badge.plf-gone-b { background: var(--warning-soft); color: var(--warning); }
+.list-row.plf-gone .meta b { opacity: .8; }
+a.sj-item.plf-entry { text-decoration: none; color: inherit; }
+.plf-toast-list { margin: 4px 0 6px; padding-left: 18px; }
+.plf-toast-go { margin-top: 4px; }

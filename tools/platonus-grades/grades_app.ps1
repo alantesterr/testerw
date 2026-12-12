@@ -235,7 +235,9 @@ $BrowserUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 function Get-RoomInfo($roomID, $term) {
     $h = @{}; foreach ($k in $script:Auth.Keys) { $h[$k] = $script:Auth[$k] }
     $h['Accept'] = 'application/json, text/plain, */*'
-    $r = Invoke-WebRequest -UseBasicParsing -WebSession $script:Web -Headers $h -UserAgent $BrowserUa `
+    # страница v7 шлёт язык в Accept-Language (не в «language»); без него сервер отвечает «Ошибка сервера»
+    $h['Accept-Language'] = 'ru'
+    $r = Invoke-WebRequest -UseBasicParsing -WebSession $script:Web -Headers $h -UserAgent $BrowserUa -ContentType 'application/json' `
          -Uri "$Base/rest/study_room/roomInfo/$roomID/$term"
     Parse-Json (Read-Utf8 $r)
 }

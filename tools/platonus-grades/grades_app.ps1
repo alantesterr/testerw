@@ -230,6 +230,21 @@ function Post-AuthJson($url, $obj) {
     $r = Invoke-WebRequest -UseBasicParsing -WebSession $script:Web -Method Post -Uri $url -ContentType 'application/json; charset=UTF-8' -Headers $script:Auth -Body $bytes
     (Read-Utf8 $r) | ConvertFrom-Json
 }
+# Аудитория — как её открывает страница Platonus (v7): с теми же заголовками, что у браузера
+$BrowserUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+function Get-RoomInfo($roomID, $term) {
+    $h = @{}; foreach ($k in $script:Auth.Keys) { $h[$k] = $script:Auth[$k] }
+    $h['Accept'] = 'application/json, text/plain, */*'
+    $r = Invoke-WebRequest -UseBasicParsing -WebSession $script:Web -Headers $h -UserAgent $BrowserUa `
+         -Uri "$Base/rest/study_room/roomInfo/$roomID/$term"
+    Parse-Json (Read-Utf8 $r)
+}
+function Room-Error($e) {
+    $m = $e.Exception.Message
+    $body = [string]$e.ErrorDetails.Message
+    if ($body) { $body = ($body -replace '<[^>]+>', ' ' -replace '\s+', ' ').Trim(); if ($body.Length -gt 160) { $body = $body.Substring(0, 160) + '…' }; $m += " — $body" }
+    $m
+}
 # Ссылки на файлы одной аудитории: УМК преподавателя, ресурсы учебных кейсов, файлы силлабуса
 function Room-Files($info) {
     $out = @()
@@ -265,9 +280,13 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
     $term = (Get-AuthJson "$Base/rest/common/currentTerm/ru").currentTerm
     if (-not $year -or -not $term) { throw 'Не удалось узнать текущий учебный год и семестр.' }
     $rooms = @((Post-AuthJson "$Base/rest/study_room/list/ru" @{ year = [int]$year; term = [int]$term; groupTypeID = 0 }).list)
+    # страница «Учебная аудитория» перед открытием аудиторий делает эти запросы — повторяем (ошибки не важны)
+    foreach ($u in '/rest/study_room/terms/ru', '/rest/study_room/status/ru/0/0', '/rest/study_room/hastesting', '/rest/study_room/showtutor', '/rest/study_room/person') {
+        try { [void](Get-Text "$Base$u") } catch {}
+    }
 
     # 1. все ссылки на файлы: предмет + раздел
-    $refs = @(); $subjects = [ordered]@{}; $i = 0; $roomErrors = @()
+    $refs = @(); $subjects = [ordered]@{}; $i = 0; $roomErrors = @(); $roomOk = 0
     foreach ($r in $rooms) {
         $i++; $status.Invoke("Учебная аудитория: предметы ($i из $($rooms.Count))...")
         $subj = Clean-Name $r.attributes.subject
@@ -275,12 +294,17 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
         $sec = Section-Name $r.attributes.groupType
         if (-not $subjects.Contains($subj)) { $subjects[$subj] = [ordered]@{ name = $subj; code = $code; sections = @() } }
         $so = $subjects[$subj]; if (@($so['sections']) -notcontains $sec) { $so['sections'] = @($so['sections']) + $sec }
-        try {
-            $info = Get-AuthJson "$Base/rest/study_room/roomInfo/$($r.roomID)/1"
-            foreach ($f in @(Room-Files $info)) { $f.subject = $subj; $f.section = $sec; $refs += $f }
-        } catch { $roomErrors += "$subj / $sec`: $($_.Exception.Message)"; continue }
+        $info = $null; $why = ''
+        foreach ($t in @([string]$r.attributes.term, [string]$term, '1') | Select-Object -Unique) {
+            if (-not $t) { continue }
+            try { $info = Get-RoomInfo $r.roomID $t; break } catch { $why = Room-Error $_; Start-Sleep -Milliseconds 400 }
+        }
+        if (-not $info) { $roomErrors += "$subj / $sec`: $why"; continue }
+        $roomOk++
+        foreach ($f in @(Room-Files $info)) { $f.subject = $subj; $f.section = $sec; $refs += $f }
     }
 
+    if ($rooms.Count -and -not $roomOk) { throw "Не открылась ни одна учебная аудитория (из $($rooms.Count)). $($roomErrors[0])" }
     # 2. прошлый раз: что уже скачано (по ссылке) — не качаем заново
     if (-not (Test-Path $FilesDir)) { New-Item -ItemType Directory -Path $FilesDir | Out-Null }
     $tmp = Join-Path $FilesDir '.tmp'
@@ -355,10 +379,9 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
         format = 'studyplay-files'; version = 1
         taken = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss'); year = [string]$year; term = [string]$term
         subjects = @($subjects.Values); files = @($list)
-        stats = [ordered]@{ rooms = $rooms.Count; refs = $refs.Count; links = $urls.Count; files = $list.Count; failed = $errors.Count; roomErrors = @($roomErrors | Select-Object -First 5) }
+        stats = [ordered]@{ rooms = $rooms.Count; refs = $refs.Count; links = $urls.Count; files = $list.Count; failed = $errors.Count; roomsOk = $roomOk; roomErrors = @($roomErrors | Select-Object -First 5) }
     }
     [IO.File]::WriteAllText($prevPath, ($index | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
-    if ($rooms.Count -and -not $refs.Count -and $roomErrors.Count) { throw "Не удалось открыть учебные аудитории: $($roomErrors[0])" }
     [pscustomobject]@{ Dir = $FilesDir; Files = $list.Count; Refs = $refs.Count; Subjects = $subjects.Count; Failed = $errors.Count; Size = $total }
 }
 

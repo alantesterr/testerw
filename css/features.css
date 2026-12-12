@@ -1867,3 +1867,13 @@ html.hw-badge [data-route="homework"]::after { content: var(--hw-n); position: a
 a.sj-item.plf-entry { text-decoration: none; color: inherit; }
 .plf-toast-list { margin: 4px 0 6px; padding-left: 18px; }
 .plf-toast-go { margin-top: 4px; }
+.plf-subj { padding: 0; overflow: hidden; }
+.plf-subj > summary { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); cursor: pointer; list-style: none; }
+.plf-subj > summary::-webkit-details-marker { display: none; }
+.plf-subj > summary:hover { background: var(--hover); }
+.plf-subj > summary .grow { display: flex; flex-direction: column; min-width: 0; }
+.plf-subj .plf-chev { transition: transform .15s; flex: none; }
+.plf-subj[open] .plf-chev { transform: rotate(90deg); }
+.plf-subj .plf-subj-acts { padding: 0 var(--sp-4) var(--sp-2); gap: 6px; }
+.plf-subj .plf-subj-acts:empty { display: none; }
+.plf-subj > .list { padding: 0 var(--sp-2) var(--sp-2); }

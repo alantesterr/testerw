@@ -84,7 +84,7 @@
     var list = filesFor(s); if (!list.length) return '';
     var x = idx(), dev = !!(SP.devCore && SP.devCore.hasKey());
     var nNew = list.filter(function (f) { return !inGroup(s, f); }).length;
-    var open = (SP.store.get('sp-plf-open', {}) || {})[s.id] !== false;
+    var open = (SP.store.get('sp-plf-open2', {}) || {})[s.id] === true;   /* по умолчанию свёрнут */
     var rows = list.map(function (f) { return rowHtml(f, s); }).join('');
     return '<details class="sj-konsp plf" data-plf="' + esc(s.id) + '"' + (open ? ' open' : '') + '><summary>' +
       '<span class="sj-k-ic">' + SP.icon('graduation-cap') + '</span>' +
@@ -100,7 +100,7 @@
     var ld = q('#plfLoad'); if (ld) ld.onclick = function () { loadMenu(ld); };
     var mp = q('#plfMap'); if (mp) mp.onclick = function () { mapDialog(); };
     var pu = q('#plfPush'); if (pu) pu.onclick = function () { pushDialog(s); };
-    var dt = q('details.plf'); if (dt) dt.addEventListener('toggle', function () { var o = SP.store.get('sp-plf-open', {}) || {}; o[s.id] = dt.open; SP.store.set('sp-plf-open', o); });
+    var dt = q('details.plf'); if (dt) dt.addEventListener('toggle', function () { var o = SP.store.get('sp-plf-open2', {}) || {}; o[s.id] = dt.open; SP.store.set('sp-plf-open2', o); });
     wireRows(root);
   }
   function wireRows(root) {
@@ -410,6 +410,7 @@
 
   /* ---------- раздел «Файлы Platonus» (#/platonus) ---------- */
   var vroot = null, vfilter = 'all';
+  var vopen = function () { return SP.store.get('sp-plfv-open', {}) || {}; };
   function renderView() {
     if (!vroot) return;
     var x = idx(), dev = !!(SP.devCore && SP.devCore.hasKey());
@@ -438,10 +439,15 @@
       var s = siteSubjectFor(x, pl), t = target(x, pl);
       var nNew = s ? all.filter(function (f) { return !inGroup(s, f); }).length : 0;
       var where = t === '' ? SP.t('plf.whereHidden') : s ? SP.t('plf.whereFolder', { s: SP.hub.cleanName(s.name) }) : SP.t('plf.whereNone');
-      html += '<section class="card plf-subj"><div class="card-head"><div class="grow"><h2 class="card-title">' + esc(cleanPl(pl)) + '</h2><div class="card-sub">' + esc(SP.t('plf.nFiles', { n: all.length }) + ' · ' + where) + '</div></div><div class="row">' +
+      /* предмет свёрнут, пока его не раскроют (помним, что раскрыто); в фильтрах «Новые»/«Убраны» — раскрыт */
+      var nFresh = all.filter(function (f) { return f.fresh; }).length;
+      var isOpen = vfilter !== 'all' || !!vopen()[pl];
+      html += '<details class="card plf-subj" data-plvo="' + esc(pl) + '"' + (isOpen ? ' open' : '') + '><summary class="plf-subj-head">' + SP.icon('chevron-right', 'plf-chev') +
+        '<span class="grow"><b class="plf-subj-title">' + esc(cleanPl(pl)) + '</b><small class="card-sub">' + esc(SP.t('plf.nFiles', { n: all.length }) + ' · ' + where) + '</small></span>' +
+        (nFresh ? '<span class="badge plf-new">' + esc(SP.t('plf.newShort', { n: nFresh })) + '</span>' : '') + '</summary><div class="row plf-subj-acts">' +
         (s ? '<a class="btn btn-sm btn-ghost" href="#/subjects/' + encodeURIComponent(s.id) + '">' + SP.icon('folder', 'ic-sm') + '<span>' + esc(SP.t('plf.toFolder')) + '</span></a>' : '') +
         (dev && s ? '<button type="button" class="btn btn-sm btn-primary" data-plvpush="' + esc(s.id) + '"' + (nNew ? '' : ' disabled') + '>' + SP.icon('upload', 'ic-sm') + '<span>' + esc(nNew ? SP.t('plf.push', { n: nNew }) : SP.t('plf.pushedAll')) + '</span></button>' : '') +
-        '</div></div><div class="list">' + list.map(function (f) { return rowHtml(f, s); }).join('') + '</div></section>';
+        '</div><div class="list">' + list.map(function (f) { return rowHtml(f, s); }).join('') + '</div></details>';
     });
     vroot.innerHTML = '<div class="page">' + html + '</div>';
     wireView();
@@ -454,6 +460,9 @@
     if ((b = q('#plvMap'))) b.onclick = function () { mapDialog(); };
     if ((b = q('#plvHow'))) b.onclick = howTo;
     if ((b = q('#plvSeen'))) b.onclick = function () { var x = idx(); if (!x) return; x.files.forEach(function (f) { delete f.fresh; }); saveIdx(x); refreshAll(); if (SP.emit) SP.emit('plfiles'); };
+    SP.$$('details[data-plvo]', vroot).forEach(function (d) {
+      d.addEventListener('toggle', function () { if (vfilter !== 'all') return; var o = vopen(), k = d.getAttribute('data-plvo'); if (d.open) o[k] = true; else delete o[k]; SP.store.set('sp-plfv-open', o); });
+    });
     SP.$$('[data-plvf]', vroot).forEach(function (c) { c.onclick = function () { vfilter = c.getAttribute('data-plvf'); renderView(); }; });
     SP.$$('[data-plvpush]', vroot).forEach(function (c) { c.onclick = function () { var s = SP.hub.getSubject(c.getAttribute('data-plvpush')); if (s) pushDialog(s); }; });
     wireRows(vroot);

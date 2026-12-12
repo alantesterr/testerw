@@ -237,7 +237,7 @@ function Get-RoomInfo($roomID, $term) {
     $h['Accept'] = 'application/json, text/plain, */*'
     # страница v7 шлёт язык в Accept-Language (не в «language»); без него сервер отвечает «Ошибка сервера»
     $h['Accept-Language'] = 'ru'
-    $r = Invoke-WebRequest -UseBasicParsing -WebSession $script:Web -Headers $h -UserAgent $BrowserUa -ContentType 'application/json' `
+    $r = Invoke-WebRequest -UseBasicParsing -Headers $h -UserAgent $BrowserUa -ContentType 'application/json' `
          -Uri "$Base/rest/study_room/roomInfo/$roomID/$term"
     Parse-Json (Read-Utf8 $r)
 }
@@ -246,6 +246,11 @@ function Room-Error($e) {
     $body = [string]$e.ErrorDetails.Message
     if ($body) { $body = ($body -replace '<[^>]+>', ' ' -replace '\s+', ' ').Trim(); if ($body.Length -gt 160) { $body = $body.Substring(0, 160) + '…' }; $m += " — $body" }
     $m
+}
+# Файлы — только с токеном, БЕЗ cookie: cookie программы (полученная до входа) у Platonus «гостевая»,
+# с ней /umk отвечает пустым файлом; браузер так и проверен — с одним токеном файл приходит целиком
+function Download-File($u, $dst) {
+    Invoke-WebRequest -UseBasicParsing -Headers $script:Auth -UserAgent $BrowserUa -Uri ($Base + $u) -OutFile $dst
 }
 # Ссылки на файлы одной аудитории: УМК преподавателя, ресурсы учебных кейсов, файлы силлабуса
 function Room-Files($info) {
@@ -288,7 +293,7 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
     }
 
     # 1. все ссылки на файлы: предмет + раздел
-    $refs = @(); $subjects = [ordered]@{}; $i = 0; $roomErrors = @(); $roomOk = 0
+    $refs = @(); $subjects = [ordered]@{}; $i = 0; $roomErrors = @(); $roomOk = 0; $relogged = $false
     foreach ($r in $rooms) {
         $i++; $status.Invoke("Учебная аудитория: предметы ($i из $($rooms.Count))...")
         $subj = Clean-Name $r.attributes.subject
@@ -299,7 +304,12 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
         $info = $null; $why = ''
         foreach ($t in @([string]$r.attributes.term, [string]$term, '1') | Select-Object -Unique) {
             if (-not $t) { continue }
-            try { $info = Get-RoomInfo $r.roomID $t; break } catch { $why = Room-Error $_; Start-Sleep -Milliseconds 400 }
+            try { $info = Get-RoomInfo $r.roomID $t; break } catch {
+                $why = Room-Error $_
+                # сессия оборвалась (например, вход с другого устройства) — входим заново один раз
+                if ($why -match '\(401\)' -and -not $relogged) { $relogged = $true; try { Login-Platonus $login $password; $info = Get-RoomInfo $r.roomID $t; break } catch { $why = Room-Error $_ } }
+                Start-Sleep -Milliseconds 400
+            }
         }
         if (-not $info) { $roomErrors += "$subj / $sec`: $why"; continue }
         $roomOk++
@@ -316,7 +326,7 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
     if (Test-Path $prevPath) { try { $prev = [IO.File]::ReadAllText($prevPath, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch {} }
     $cache = @{}
     foreach ($pf in @($prev.files)) {
-        if (-not $pf) { continue }
+        if (-not $pf -or -not ([long]$pf.size -gt 0)) { continue }   # пустые (неудачные) файлы не берём из прошлого раза
         $full = Join-Path $FilesDir ($pf.path -replace '/', '\')
         if (Test-Path -LiteralPath $full) { foreach ($u in @($pf.src)) { $cache[[string]$u] = @{ hash = [string]$pf.sha256; full = $full } } }
     }
@@ -335,8 +345,11 @@ function Fetch-CourseFiles($login, $password, $status, [switch]$Reuse) {
         $dst = Join-Path $tmp ('dl-' + $i)
         $ok = $false
         for ($try = 0; $try -lt 3 -and -not $ok; $try++) {
-            try { Invoke-WebRequest -UseBasicParsing -WebSession $script:Web -Headers $script:Auth -Uri ($Base + $u) -OutFile $dst; $ok = $true }
-            catch { Start-Sleep -Milliseconds 800 }
+            try {
+                Download-File $u $dst
+                # пустой ответ — это не файл (Platonus так отвечает без нужной сессии)
+                if ((Get-Item -LiteralPath $dst).Length -gt 0) { $ok = $true } else { Remove-Item -LiteralPath $dst -Force; Start-Sleep -Milliseconds 800 }
+            } catch { Start-Sleep -Milliseconds 800 }
         }
         if (-not $ok) { $errors += $u; continue }
         $h = (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash.ToLower()
